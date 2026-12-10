@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## v0.1.8 - 10 December 2026
+
+- Added `tools/analyze_session.py` and its 11 synthetic tests: ABBA matching, FPS and cost deltas with sample SD, missing lines, broken order, double variable, mode change, invalid SKIP cells, and the jitter bins with the cadence control. Standard library only.
+- The session runbook now says how to keep the log groupable: the payload writes one line every 15 s and has no cell delimiter, so each cell must hold the same number of windows.
+- Tested on synthetic logs only; no console session has been analysed yet.
+
 ## v0.1.7 - 10 December 2026
 
 - The register hook is not one indivisible block: rebuilt from source it is `reg_entry` 2,692 B, 508 B of alignment padding and `hook2` 677 B, with no relocations and no RIP-relative operands. Split, the minimal VI-Patch plus ViceTuner combination fits the padding, where one 3,877 B piece did not.

@@ -54,3 +54,9 @@ Stop the session: crash, `CE-108255`, black screen, `NO ROOM`, `code cave NOT EM
 - Every conclusion states the console, firmware, game version, build hash and the fact that it is one console.
 
 Data from this session goes to `telemetry/` with hashes, and the report tags each number as measured, estimated or hypothesis, exactly as the rest of the repository does.
+
+## Analysing it afterwards
+
+`tools/analyze_session.py --log session.txt --out-dir session-out` turns the log into `session-analysis.csv` and `.md`: it matches ABBA blocks, computes FPS and cost deltas with sample SD, and flags missing lines, broken order, two variables in one step, and invalid SKIP cells. Add `--videos` and `--clip-map` to include the jitter cells.
+
+The payload log has no cell delimiter, so the parser looks for k windows of A, k of B, k of B, k of A. Keep **exactly the same number of 15-second windows per cell** (two for a 30-second cell) and it will group them as intended; otherwise it reports the block as broken instead of guessing.
