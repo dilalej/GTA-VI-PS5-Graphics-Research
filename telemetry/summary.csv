@@ -1,0 +1,7 @@
+mode,median_real_fps,sample_min,sample_max,moderate_residual,moderate_n,fast_residual,fast_n
+TAA 1440p,40,40,40,0.4872,46,0.5811,26
+SOLIZ 1440p,40,38,41,0.5282,104,0.5873,9
+FSR4 1440p,38,36,39,0.4581,27,0.5848,38
+FSR4 4K,29,28,30,0.6335,37,0.6742,25
+SOLIZ 4K,33,32,35,0.585,50,0.6558,21
+TAA 4K,40,37,41,0.4903,52,0.5376,29

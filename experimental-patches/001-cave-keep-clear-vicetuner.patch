@@ -1,0 +1,40 @@
+diff --git a/native/one/cave.inc b/native/one/cave.inc
+index 2e31088..e460d2a 100644
+--- a/native/one/cave.inc
++++ b/native/one/cave.inc
+@@ -46,6 +46,17 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+         for (int i = 0; i < nx; i++)
+             extra[ne].va = va[i], extra[ne].len = len[i], ne++;
+     }
++    /* ViceTuner v2.2.0 (opt-in): its small eboot hooks are written on attach, after this layout, and its
++     * Timecycle/camera/pause120 caves sit inside the module loader's usual place. Reserve its block so the
++     * threadblob moves to 0x8F69300 before anything is written. No switch: the usual layout, as before. */
++    {
++        struct stat st;
++        if (stat("/data/ps5-fg-keep-clear-vicetuner", &st) == 0 && ne < CL_MAX_EXTRA) {
++            extra[ne].va = CL_VICE_LO, extra[ne].len = CL_VICE_LEN, ne++;
++            out("code area: keeping clear of ViceTuner's eboot hooks %#x..%#x "
++                "(/data/ps5-fg-keep-clear-vicetuner)\n", CL_VICE_LO, CL_VICE_LO + CL_VICE_LEN);
++        }
++    }
+     /* test switch /data/ps5-fg-test-cavemove: the launch hook's usual place counts as taken, so it moves as it does
+      * around a baked-in mod - the moved hook can be tried on a console without one */
+     {
+diff --git a/native/one/cave_layout.h b/native/one/cave_layout.h
+index abff833..648ac75 100644
+--- a/native/one/cave_layout.h
++++ b/native/one/cave_layout.h
+@@ -45,6 +45,13 @@ static const struct {
+ };
+ #define CL_NKNOWN (sizeof(CL_KNOWN) / sizeof(CL_KNOWN[0]))
+ 
++/* ViceTuner v2.2.0's small eboot hooks: 0x8F6B400..0x8F6B630 (Timecycle, camera, force120,
++ * weather, pause120, pad). Its bridge writes them on attach; the switch keeps the module loader's
++ * threadblob (0x8F6B000..0x8F6B814) clear of them by moving it to 0x8F69300. Opt-in: a console
++ * without ViceTuner keeps its usual layout. */
++#define CL_VICE_LO 0x8f6b400u
++#define CL_VICE_LEN 0x230u
++
+ static uint8_t cl_taken[CL_HI - CL_LO];
+ 
+ static void cl_mark(uint32_t va, uint32_t len) {

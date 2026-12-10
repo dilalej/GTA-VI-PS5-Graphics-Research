@@ -1,0 +1,45 @@
+# Changelog
+
+All dates are 2026.
+
+## v0.1 - 10 December 2026
+
+First public release: corrected FSR4 audit and audiovisual evidence.
+
+**Published**
+
+- Corrected 11-page technical report (`reports/FSR4_BASE_PS5_TECHNICAL_REPORT_v2.pdf`), including a page that lists every change from v1.
+- The original v1 report, unmodified, in `reports/archive/`.
+- Seven original 4K screenshots, four urban and three forest, plus aligned crop montages.
+- Six gameplay clips as release assets, with SHA-256 hashes.
+- Motion metrics, static metrics, video manifest, payload-log aggregate, and the sampled FPS summary.
+- Eight measurement and report scripts, including two that fail a validation test and say so.
+- Two experimental diffs and two test protocols, with honest validation status.
+
+**Corrections carried by v0.1**
+
+Three blocking, seven major and ten minor changes to the original report. The two that matter most:
+
+- The FSR4 captures ran with **TAA RUN in 667 of 667 windows**, so the study compares TAA+FSR4 against TAA. SKIP was never tested.
+- The +19.3% and +29.2% 4K temporal figures are **confounded with cadence** (33/29 FPS against 40). The matched-cadence values are +8.4% and -6.0%.
+
+Also withdrawn: the v1 edge-width table, which had no generator and no raw data. Its own numbers contradicted the "detail" reading.
+
+**Excluded from publication**
+
+- Model weights and payload binaries from the projects studied.
+- Code and XML from repositories without a redistribution licence.
+- The raw payload log, which contains device-specific paths and process identifiers; an aggregate is published instead.
+- Any personal or device identifier.
+
+**Not done**
+
+- SKIP TAA never executed.
+- Jitter A/B never executed.
+- No console was modified for this release, and no upstream issue or pull request was opened from it.
+
+## Planned
+
+- **v0.2** - SKIP TAA against RUN at 4K, with per-capture logging. This is the experiment that turns the cost estimate into a result.
+- **v0.3** - Jitter A/B at 4K and the history-reset question.
+- **v0.4** - Frame generation evaluation on a base PS5, if a frame-generation path for this build is available.

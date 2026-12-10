@@ -1,0 +1,72 @@
+{
+  "source_directory": "PS5 system capture, USB export",
+  "assignment_basis": "Chronological order explicitly confirmed by Alejandro; mode not yet verified in video",
+  "videos": [
+    {
+      "number": 1,
+      "source": "Grand Theft Auto VI_20261210131434.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210131434.jpg",
+      "analysis_name": "01_TAA_1440p.webm",
+      "mode": "TAA",
+      "output": "1440p",
+      "bytes": 84213760,
+      "transfer_status": "verified size",
+      "sha256": "4aade97df196522c4b3985149b8559cea6a25747deddcdc0cae319c70d4019e3"
+    },
+    {
+      "number": 2,
+      "source": "Grand Theft Auto VI_20261210131808.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210131808.jpg",
+      "analysis_name": "02_FSR4-SOLIZ_1440p.webm",
+      "mode": "FSR4-SOLIZ",
+      "output": "1440p",
+      "bytes": 82116608,
+      "transfer_status": "verified size",
+      "sha256": "6d455ad81eb25cdfa033b00f3a34e4c2ca31189a8d0a5d62bd60db4f0e55572a"
+    },
+    {
+      "number": 3,
+      "source": "Grand Theft Auto VI_20261210131931.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210131931.jpg",
+      "analysis_name": "03_FSR4_1440p.webm",
+      "mode": "FSR4",
+      "output": "1440p",
+      "bytes": 78053376,
+      "transfer_status": "verified size",
+      "sha256": "06f4148cc9db4064fe9217d47f1df15181f3caeb60c770988599ad49129e2a60"
+    },
+    {
+      "number": 4,
+      "source": "Grand Theft Auto VI_20261210132106.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210132106.jpg",
+      "analysis_name": "04_FSR4_4K.webm",
+      "mode": "FSR4",
+      "output": "4K",
+      "bytes": 69664768,
+      "transfer_status": "verified size",
+      "sha256": "14022dc7e3c16ade8453f89f76dbe93ddd31098bec306235427fb6e841976480"
+    },
+    {
+      "number": 5,
+      "source": "Grand Theft Auto VI_20261210132221.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210132221.jpg",
+      "analysis_name": "05_FSR4-SOLIZ_4K.webm",
+      "mode": "FSR4-SOLIZ",
+      "output": "4K",
+      "bytes": 70582272,
+      "transfer_status": "verified size",
+      "sha256": "11c7d867af8a71b05fed2fc8001de2a7d3bd395d0cd7a61a482b31af38d9fdb3"
+    },
+    {
+      "number": 6,
+      "source": "Grand Theft Auto VI_20261210132357.webm",
+      "thumbnail": "Grand Theft Auto VI_20261210132357.jpg",
+      "analysis_name": "06_TAA_4K.webm",
+      "mode": "TAA",
+      "output": "4K",
+      "bytes": 70582272,
+      "transfer_status": "verified size",
+      "sha256": "d7d0cfa3a1b89a9076a9c252e98473bbf2c62a067674b1d39ddba0af909364e7"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this data or these measurements, cite the repository and the version."
+title: "GTA VI on base PS5: FSR4 image-quality research"
+abstract: >-
+  Single-session exploratory measurements of AMD FSR4 (as shipped by ps5-mvfg-fsr4)
+  against the game's own TAA on a base PlayStation 5 running GTA VI, including the
+  raw captures, metrics, scripts and a corrected report.
+version: "0.1"
+date-released: "2026-12-10"
+license: "CC-BY-4.0"
+url: "https://github.com/dilalej/GTA-VI-PS5-Graphics-Research"
+authors:
+  - name: "Alejandro (La Banda del Patio), with AI assistance"
+keywords:
+  - PlayStation 5
+  - GTA VI
+  - FSR4
+  - TAA
+  - image quality
+  - frame generation
+type: software

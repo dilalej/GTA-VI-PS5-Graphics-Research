@@ -1,0 +1,70 @@
+diff --git a/native/m3b3/fsr4/fsr4_f4.inc b/native/m3b3/fsr4/fsr4_f4.inc
+index 3fcf2f3..b4cea79 100644
+--- a/native/m3b3/fsr4/fsr4_f4.inc
++++ b/native/m3b3/fsr4/fsr4_f4.inc
+@@ -85,6 +85,9 @@
+  *     picture may ghost for a few frames;
+  *   - anything else the upscaler's compute passes write besides the output image is not written either. */
+ #define F4_FLAG_SKIP_TAA "/data/ps5-fg-fsr4-skip-taa"
++/* F4f: after SKIP -> RUN (or FSR4 -> GAME TAA) the game's TAA history is stale. Opt-in: set its own
++ * reset flag (input byte +0x3d) for the first apply after the transition, so its history starts over. */
++#define F4_FLAG_SKIP_RESET "/data/ps5-fg-fsr4-skip-reset"
+ #define F4L(...) flog(F4_LOG, __VA_ARGS__)
+ #define F4_RING 8u
+ #define F4_MAX_WORDS 16384u
+@@ -321,6 +324,7 @@ static inline uint32_t f4_grade_word(void)
+     return w | (__atomic_load_n(&g_f4_color_split, __ATOMIC_ACQUIRE) ? 0x80000000u : 0u);
+ }
+ static volatile int g_f4_skiptaa = 0;  /* F4f: 1 the game's TAA dispatches are skipped under our block (the switch) */
++static volatile int g_f4_skip_reset = 0; /* F4f: 1 set the game's TAA reset flag after SKIP -> RUN (opt-in) */
+ static volatile uint64_t g_f4_use = 1;  /* the next block the render thread takes (it alone writes this) */
+ /* F4e: render threads between "may I insert" and "inserted" (f4_apply_after). The worker frees a chain only while
+  * this is 0, read after it took g_f4_live_var away: a thread held up for longer than the drain's 200 ms between taking
+@@ -605,6 +609,19 @@ static inline bool f4q_shape_odd_now(void)
+ }
+ 
+ /* ================================================================ the game's render thread: memory only */
++/* F4f: SKIP -> RUN (or FSR4 -> GAME TAA) leaves the game's TAA history stale. Its own reset flag is input
++ * byte +0x3d, which the game's apply reads; set it for the first apply after the transition when the
++ * /data/ps5-fg-fsr4-skip-reset switch is there. One byte, on the inputs the apply is about to read. */
++static void f4_skip_reset_inputs(uint64_t c)
++{
++    static int was = 0; /* the effective SKIP state on the previous apply */
++    const int now = __atomic_load_n(&g_f4_skiptaa, __ATOMIC_ACQUIRE);
++    const int live = __atomic_load_n(&g_f4_live_var, __ATOMIC_ACQUIRE) >= 0;
++    const int cur = now && live;
++    if (__atomic_load_n(&g_f4_skip_reset, __ATOMIC_ACQUIRE) && was && !cur && c && mv_plausible(c))
++        ((volatile uint8_t *)(uintptr_t)c)[0x3d] = 1;
++    was = cur;
++}
+ static void f4_apply_before(uint64_t b)
+ {
+     g_f4_cb = 0;
+@@ -3590,6 +3607,7 @@ static void f4_poll(void)
+     __atomic_store_n(&g_f4_expmode, sw_on(F4_FLAG_EXP_STEP) ? 1 : 0, __ATOMIC_RELEASE);
+     __atomic_store_n(&g_f4_nots, sw_on(F4_FLAG_NOTS) ? 1 : 0, __ATOMIC_RELEASE);
+     __atomic_store_n(&g_f4_skiptaa, sw_on(F4_FLAG_SKIP_TAA) ? 1 : 0, __ATOMIC_RELEASE); /* F4f, experimental */
++    __atomic_store_n(&g_f4_skip_reset, sw_on(F4_FLAG_SKIP_RESET) ? 1 : 0, __ATOMIC_RELEASE); /* F4f, opt-in */
+     {
+         /* F4r (P3): the motion factor's file (opened only while the switch cache says it is there) */
+         const int k = sw_on(F4R_MVK_FILE) ? f4r_read_int(F4R_MVK_FILE, 1000) : 1000;
+diff --git a/native/m3b3/mvview.inc b/native/m3b3/mvview.inc
+index a47e63a..3e502b6 100644
+--- a/native/m3b3/mvview.inc
++++ b/native/m3b3/mvview.inc
+@@ -132,6 +132,7 @@ static void es_fallback_insert(void); /* mvfg.inc: the early snapshot with the g
+  * game's command buffer right after the upscaler's own commands */
+ static void f4_apply_before(uint64_t b);
+ static void f4_apply_after(uint64_t a, uint64_t b, bool inputs_ok, bool cut);
++static void f4_skip_reset_inputs(uint64_t c);
+ #endif
+ static uint64_t mv_apply_hook(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f)
+ {
+@@ -196,6 +197,7 @@ static uint64_t mv_apply_hook(uint64_t a, uint64_t b, uint64_t c, uint64_t d, ui
+     dcbp_apply_before();
+ #if G6_FSR4_F4
+     f4_apply_before(b); /* where the render thread's command buffer stands before the upscaler records */
++    f4_skip_reset_inputs(c); /* SKIP -> RUN: the game's TAA history is stale; its own reset flag, opt-in */
+ #endif
+     const uint64_t r = ((mv_fn6_t)g_mv_orig)(a, b, c, d, e, f);
+ #if !G6_FSR4_F4
