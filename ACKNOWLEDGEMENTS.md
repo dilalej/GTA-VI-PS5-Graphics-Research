@@ -23,7 +23,7 @@ None of these projects is affiliated with this repository, and none of them endo
 ## Technology notices
 
 - **AMD FidelityFX Super Resolution** is AMD technology. The model weights used by the FSR4 port are **not** included in this repository; we publish measurements of a run, not the software that produced it.
-- **PlayStation 5** and **GTA VI** are trademarks of Sony Interactive Entertainment and Rockstar Games respectively. This is independent research by a player, not affiliated with, sponsored by or endorsed by either company.
+- **PlayStation 5** and **GTA VI** are trademarks of Sony Interactive Entertainment and Rockstar Games respectively. This is independent research by a player, not affiliated with, sponsored by or endorsed by either company. Game footage remains Rockstar's; it is reproduced for criticism and measurement, and the licence on our text and numbers does not extend to it.
 - The metric and analysis scripts in `tools/` were written for this project. Where an idea came from published work, the report cites it rather than copying code.
 
 ## What we deliberately do not ship

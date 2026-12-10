@@ -23,6 +23,10 @@ The two diffs patch the `ps5-mvfg-fsr4` tree, which is GPL-3.0. A diff against G
 - **Code or XML from VI-Patch.** That repository declares no licence, so nothing from it may be copied or redistributed. Loading a file on your own console and publishing it are different acts; we do neither.
 - **The raw payload log**, which contains device-specific paths and process identifiers. An aggregate without identifiers is published instead.
 
+## Game footage
+
+The screenshots and clips are captures of GTA VI. The game, its artwork and its HUD remain the property of Rockstar Games. They are reproduced here for criticism, measurement and research, at the minimum resolution and length needed to support the claims, with no cutscenes, no story content and no assets extracted from the game files. Our CC BY 4.0 licence covers our own text, charts and measurements; it cannot and does not grant any right over Rockstar's material. If the rights holder objects, the media will be removed and the measurements will stand on their own.
+
 ## Attribution
 
 If you reuse the data or the numbers, cite the repository and the version. If you reuse the metric definition, cite this repository and say which version of the metric you used, because a ratio of Gaussian residuals is easy to implement slightly differently and hard to compare across implementations.
