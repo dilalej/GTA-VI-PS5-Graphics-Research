@@ -55,7 +55,7 @@ At 360-720 px/s SOLIZ has a larger jump than FSR4 (0.098 against 0.092 px) but l
 
 1440p separates less: FSR4 has higher median absolute error than SOLIZ and TAA, but the 360-720 px/s jump is nearly identical across paths (0.062 to 0.066 px), and its 15-track total does not support a ranking. [Measured]
 
-Slow pans below 90 px/s are not covered: each clip has only 13 to 38 sampled intervals there. [Measured] None supports a controlled slow pan, so the reported slow-pan shimmer remains untested. [Estimate]
+Slow pans below 90 px/s are not covered: each clip has only 13 to 38 intervals across the two bins below 90 px/s. [Measured] None supports a controlled slow pan, so the reported slow-pan shimmer remains untested. [Estimate]
 
 ## What the numbers do and do not show
 
@@ -79,7 +79,7 @@ Three candidates remain as hypotheses:
 
 - Resolution: 1920x1088 capture of 1440p and 4K output; no native 4K measurement. [Measured]
 - Cadence: 29, 33 and 40 fps across modes; per-frame metrics include step size. [Measured]
-- Sampling: one clip per mode; 14 to 55 tracks per reported bin; slow bins have 5 to 20 intervals. [Measured]
+- Sampling: one clip per mode; 14 to 55 tracks per reported bin; 5 to 20 intervals per slow bin. [Measured]
 - Dependence: consecutive frames are correlated; medians are descriptive. [Estimate]
 - HDR: decoded to 8 bits (relative metrics). [Measured]
 - Ghosting: the detector misses a 30% edge at 2 px. [Measured]
