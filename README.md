@@ -109,12 +109,12 @@ The 4K rows look alarming until you notice they also run at 33 and 29 FPS. At ma
 | [`methodology/`](methodology/) | How the captures, metrics and validations work |
 | [`telemetry/`](telemetry/) | Machine-readable metrics, video manifest, hashes |
 | [`comparisons/screenshots/`](comparisons/screenshots/) | Original crops and aligned montages |
-| [`comparisons/videos/`](comparisons/videos/) | Clip index; the six WebM files ship as [release assets](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1) |
+| [`comparisons/videos/`](comparisons/videos/) | Clip index; the six WebM files ship as [release assets](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/evidence-v1) |
 | [`experimental-patches/`](experimental-patches/) | Two diffs, two test protocols and the one-session runbook, with honest validation status |
 | [`integration/`](integration/) | Cave map of the eboot padding: who writes where, and which combinations cannot coexist |
 | [`tools/`](tools/) | Scripts that regenerate the numbers and the PDF |
 
-Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1), not in the git history: six clips, about 455 MB.
+Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/evidence-v1), not in the git history: six clips, about 455 MB.
 
 ---
 
@@ -133,7 +133,7 @@ cp comparisons/screenshots/temporal/roof-matched-angle.jpg capture-data/videos/
 cp telemetry/*.json capture-data/
 for c in 01_TAA_1440p 02_FSR4-SOLIZ_1440p 03_FSR4_1440p 04_FSR4_4K 05_FSR4-SOLIZ_4K 06_TAA_4K; do
   curl -L --output-dir capture-data/videos -O \
-    "https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/download/v0.1/$c.webm"
+    "https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/download/evidence-v1/$c.webm"
 done
 # 4. build (skips nothing: it stops and lists any missing figure)
 python3 tools/build_report_v2.py --data capture-data --out build

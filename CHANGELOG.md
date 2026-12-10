@@ -2,6 +2,15 @@
 
 All dates are 2026.
 
+## v0.1.4 - 10 December 2026
+
+Corrections from an independent review of v0.1.3, all of them ours.
+
+- `SESSION-RUNBOOK.md` no longer implies a release exists for `6d1132c` (it does not) and no longer says `3e20749` has no placer: `cave_layout.h` v0.6 is already in it. The runbook now explains why `6072cb8` is avoided for that session and names the loader log strings that the fork actually writes.
+- `COMPATIBILITY.md`: line numbers for `CL_LO`/`CL_HI` corrected to `:20`/`:21`, Freecam to 945 B, Gyro to 458 B of a 464 B range, and the hook/thread-blob citations split into address and size.
+- The six clips now hang off the immutable tag `evidence-v1`, so fixing a document no longer moves the download URLs. `v0.1.1`, `v0.1.2`, `v0.1.3` and `v0.1.4` are fixed tags; `v0.1` is a legacy alias frozen at `v0.1.3`.
+- No measurement changed, no PDF changed.
+
 ## v0.1.3 - 10 December 2026
 
 - Added `integration/COMPATIBILITY.md`: the eboot's 11,520-byte text padding, the ranges frame generation, VI-Patch and ViceTuner claim, and which combinations cannot coexist, each address with `file:line`.

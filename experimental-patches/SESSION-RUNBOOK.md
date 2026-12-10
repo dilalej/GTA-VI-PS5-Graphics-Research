@@ -8,9 +8,10 @@
 
 | Item | Why | Check |
 |---|---|---|
-| Build `6d1132c` | Newest build we have seen with the keep-clear placer (`553c5ea`) plus the stats-bar fix. The version we measured, `3e20749`, is older and has no guard. | `git log --oneline -1 6d1132c` and confirm the release asset hash |
-| No VI-Patch, ViceTuner or patch-system entries in the padding | The test is about TAA and jitter, not cave arbitration. A foreign cave confounds it and can crash. | Loader log: no `code cave NOT EMPTY`, no `placed without keeping clear` |
-| Log strings still present | The protocols quote exact lines. A rename silently breaks the analysis. | `grep -F "15 s TAA skip:"` and `"15 s pacing: real"` in `native/m3b3/fsr4/fsr4_f4.inc` |
+| Build `6d1132c`, compiled from source | It has the keep-clear placer (`553c5ea`) and the stats-bar crash fix, and it predates the graphics-pages pieces that `6072cb8` added to the same padding. **No release asset exists for this commit**; the one release, `fsr4-f4x-20261207`, does not point at it. The build this study measured, `3e20749`, already has `cave_layout.h` v0.6. | `git log --oneline -1 6d1132c`, then build with the project toolchain and record the ELF hash |
+| Why not `6072cb8` | Current main adds the Graphics settings tab, the probe, and the Series S / Series X pieces to the same 11,520 B. That is exactly the cave pressure this session wants out of the way. | `git diff 6d1132c 6072cb8 -- native/one/cave.inc` |
+| No VI-Patch, ViceTuner or patch-system entries in the padding | The test is about TAA and jitter, not cave arbitration. A foreign cave confounds it and can crash. | Loader log (`/data/ps5-framegen-logs/ps5-fg-loader.txt`): `code cave empty`, not `NOT EMPTY`, and no `code area: N bytes of the game's code padding are already in use` |
+| Log strings still present | The protocols quote exact lines. A rename silently breaks the analysis. | `grep -F "15 s TAA skip:"` and `"15 s pacing: real"` in `native/m3b3/fsr4/fsr4_f4.inc`; the log itself is `/data/ps5-framegen-logs/ps5-fsr4-f4.txt` |
 | Console reachable over FTP | Pull the log after each cell without touching the pad. | Login works, log path known |
 | Capture path | Same as the study: 4K output and JPEG stills, 1080p60 video for motion | One test frame at 3840x2160 and one clip that decodes |
 | Marker files | Each SKIP or jitter mode is a folder or file in `/data` | Menu shows the same state the file asks for |

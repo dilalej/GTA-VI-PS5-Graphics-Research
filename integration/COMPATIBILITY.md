@@ -10,8 +10,8 @@ The eboot keeps a text padding between its last code byte and `.rodata`, and pat
 
 | Boundary | Address | Source |
 |---|---|---|
-| Padding start | `0x8F69300` | `native/one/cave_layout.h:14` (last code byte at `0x8F692DB`) |
-| Padding end (`.rodata`) | `0x8F6C000` | `native/one/cave_layout.h:15` |
+| Padding start | `0x8F69300` | `native/one/cave_layout.h:20` (last code byte at `0x8F692DB`) |
+| Padding end (`.rodata`) | `0x8F6C000` | `native/one/cave_layout.h:21` |
 | Total | 11,520 B | difference of the two above |
 
 ## Who writes where
@@ -20,18 +20,18 @@ Frame generation (`ps5-mvfg-fsr4`, the same layout as `ps5-mvfg`):
 
 | Piece | Usual address | Size | Source |
 |---|---|---|---|
-| Register hook blob | `0x8F6A000` | 3,877 B | `native/one/ps5fg.c:56` |
+| Register hook blob | `0x8F6A000` | 3,877 B | `native/one/ps5fg.c:56` states `0x8F6A000 + 3877`; code at `native/m2r/m2inj.c:34` |
 | Two world-wait stubs | `0x8F6AF80`, `0x8F6AFA0` | small | `native/one/cave_layout.h:4` |
-| Module loader (thread blob) | `0x8F6B000` | 2,068 B | `native/m3b2/threadblob_blob.h:3` |
+| Module loader (thread blob) | `0x8F6B000` | 2,068 B | address `native/one/ps5fg.c:58`, size `native/m3b2/threadblob_blob.h:3` |
 
 VI-Patch (`src/caves.map:45-52`):
 
 | Piece | Range | Size |
 |---|---|---|
-| Freecam | `0x8F6B000-0x8F6B3B1` | 946 B |
+| Freecam | `0x8F6B000-0x8F6B3B1` | 945 B |
 | Custom radio | `0x8F6B700-0x8F6B744`, `0x8F6B780-0x8F6B880` | 68 B + 256 B |
 | Unlock hidden settings | `0x8F6B880-0x8F6B992` | 274 B |
-| Gyro aim | `0x8F6BC00-0x8F6BDD0` | 464 B |
+| Gyro aim | `0x8F6BC00-0x8F6BDD0` | 458 B used, 464 B range |
 | 120 Hz | `0x8F6BE00-0x8F6BEF0` | 240 B |
 | No Bloom | `0x8F6BF00-0x8F6BF5A` | 90 B |
 | FOV | `0x8F6BFA8-0x8F6BFF8` | 80 B |
@@ -43,7 +43,7 @@ ViceTuner v1.32, as recorded by VI-Patch itself (`src/caves.map:55`): a 5,176 B 
 - **The frame generation thread blob and VI-Patch Freecam start on the same byte** (`0x8F6B000`). With fixed addresses they cannot both be active; whichever writes second either fails its zero check or overwrites the first.
 - **ViceTuner's 5,176 B block covers the thread blob and most VI-Patch pieces.** This is exclusivity, not ordering: no load sequence makes them fit.
 - **The register hook blob (3,877 B) and the thread blob (2,068 B) are separate, large requests.** Free space measured in total bytes is not enough; each needs one contiguous stretch. A full VI-Patch set leaves no 3,877 B gap, while a small subset can.
-- **Newer frame generation builds move each piece to the first free stretch** (`native/one/cave_layout.h`, v0.6, with a known-mod table and a refusal when nothing fits). Older builds write at fixed addresses and only check that the bytes are zero, so a cave that another payload touched after that check is a crash during play, not at load. That failure mode is what [`experimental-patches/001-cave-keep-clear-vicetuner.patch`](../experimental-patches/001-cave-keep-clear-vicetuner.patch) reserves room for.
+- **Since `cave_layout.h` v0.6 (1 December 2026) the loader moves each piece to the first free stretch**, keeps a known-mod table and refuses when nothing fits. Builds before v0.6 write at fixed addresses and only check that the bytes are zero, so a cave that another payload touched after that check is a crash during play, not at load. The build this study measured, `3e20749`, already has v0.6; `553c5ea` adds that only the PS Patch System lines switched on at this launch are kept clear, with a retry. That failure mode is what [`experimental-patches/001-cave-keep-clear-vicetuner.patch`](../experimental-patches/001-cave-keep-clear-vicetuner.patch) reserves room for.
 
 ## What we have not tested
 
