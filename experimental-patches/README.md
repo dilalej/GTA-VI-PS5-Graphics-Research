@@ -9,6 +9,7 @@ These are diffs against the `ps5-mvfg-fsr4` tree, which is GPL-3.0-or-later. The
 | `001-cave-keep-clear-vicetuner.patch` | Reserves the address block used by ViceTuner's small eboot hooks so the FSR4 thread blob is placed before them instead of on top. Opt-in through a marker file, no change to the default layout. | **Compiles.** Loader ELF 23,000,600 bytes, SHA-256 `fadca2b6...`. **Not loaded on a console.** |
 | `002-skip-taa-history-reset.patch` | After SKIP goes back to RUN, or FSR4 goes back to game TAA, resets the game's TAA history once so it does not start from a stale accumulation. Opt-in through its own marker file. | **`git apply --check` passes.** Module not compiled with it. **Not measured.** |
 | `003-jitter-ab.md` | Protocol: four jitter sign settings x 4K, with SKIP on and one control cell with it off. | Protocol only. **Not executed.** |
+| `SESSION-RUNBOOK.md` | Order of operations, clock, per-cell routine and stop rules to run 003 and 004 in one console session. | Planning only. **Not executed.** |
 | `004-skip-4k-ab.md` | Protocol: RUN against SKIP at 4K, same scene, three passes, with the log lines to record and the abort conditions. | Protocol only. **Not executed.** |
 
 ## Why 001 exists

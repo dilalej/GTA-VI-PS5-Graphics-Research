@@ -110,7 +110,8 @@ The 4K rows look alarming until you notice they also run at 33 and 29 FPS. At ma
 | [`telemetry/`](telemetry/) | Machine-readable metrics, video manifest, hashes |
 | [`comparisons/screenshots/`](comparisons/screenshots/) | Original crops and aligned montages |
 | [`comparisons/videos/`](comparisons/videos/) | Clip index; the six WebM files ship as [release assets](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1) |
-| [`experimental-patches/`](experimental-patches/) | Two diffs and two test protocols, with honest validation status |
+| [`experimental-patches/`](experimental-patches/) | Two diffs, two test protocols and the one-session runbook, with honest validation status |
+| [`integration/`](integration/) | Cave map of the eboot padding: who writes where, and which combinations cannot coexist |
 | [`tools/`](tools/) | Scripts that regenerate the numbers and the PDF |
 
 Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1), not in the git history: six clips, about 455 MB.
@@ -148,7 +149,7 @@ To check the temporal claim yourself, `tools/edge_temporal.py` measures subpixel
 
 ## Next measurements, in priority order
 
-1. **SKIP TAA against RUN at 4K**, same scene, same route, three 60-second passes. This is the one experiment the study lacks.
+1. **SKIP TAA against RUN at 4K**, same scene, same route, three 60-second passes. This is the one experiment the study lacks; [`experimental-patches/SESSION-RUNBOOK.md`](experimental-patches/SESSION-RUNBOOK.md) sequences it with the jitter A/B in one hour.
 2. **Jitter A/B at 4K**: both axes flipped versus game-supplied, at 180-360 and 360-720 px/s pans.
 3. **Per-capture timestamping** of the payload log, so labels stop being testimony.
 4. **Equal-cadence replication** with 2-3 clips per mode at 1440p.

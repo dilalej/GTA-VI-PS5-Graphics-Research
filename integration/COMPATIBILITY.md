@@ -1,0 +1,55 @@
+# Combining frame generation with other patch sets
+
+**Status:** analysis of published source. **No combination has been run on a console by us.** Last checked 10 December 2026 against `Swordpdf/ps5-mvfg` `13e23e1`, `windystrife/ps5-mvfg-fsr4` `6072cb8` and `ZiZc3/VI-Patch` `64766a7`.
+
+This page exists because the same 11 KB of eboot padding is shared by at least four projects, and the game has no loader to arbitrate between them. Every address below is quoted from the project that owns it, with `file:line`, so it can be re-checked instead of trusted.
+
+## The space everyone shares
+
+The eboot keeps a text padding between its last code byte and `.rodata`, and patches write executable code there:
+
+| Boundary | Address | Source |
+|---|---|---|
+| Padding start | `0x8F69300` | `native/one/cave_layout.h:14` (last code byte at `0x8F692DB`) |
+| Padding end (`.rodata`) | `0x8F6C000` | `native/one/cave_layout.h:15` |
+| Total | 11,520 B | difference of the two above |
+
+## Who writes where
+
+Frame generation (`ps5-mvfg-fsr4`, the same layout as `ps5-mvfg`):
+
+| Piece | Usual address | Size | Source |
+|---|---|---|---|
+| Register hook blob | `0x8F6A000` | 3,877 B | `native/one/ps5fg.c:56` |
+| Two world-wait stubs | `0x8F6AF80`, `0x8F6AFA0` | small | `native/one/cave_layout.h:4` |
+| Module loader (thread blob) | `0x8F6B000` | 2,068 B | `native/m3b2/threadblob_blob.h:3` |
+
+VI-Patch (`src/caves.map:45-52`):
+
+| Piece | Range | Size |
+|---|---|---|
+| Freecam | `0x8F6B000-0x8F6B3B1` | 946 B |
+| Custom radio | `0x8F6B700-0x8F6B744`, `0x8F6B780-0x8F6B880` | 68 B + 256 B |
+| Unlock hidden settings | `0x8F6B880-0x8F6B992` | 274 B |
+| Gyro aim | `0x8F6BC00-0x8F6BDD0` | 464 B |
+| 120 Hz | `0x8F6BE00-0x8F6BEF0` | 240 B |
+| No Bloom | `0x8F6BF00-0x8F6BF5A` | 90 B |
+| FOV | `0x8F6BFA8-0x8F6BFF8` | 80 B |
+
+ViceTuner v1.32, as recorded by VI-Patch itself (`src/caves.map:55`): a 5,176 B block at `0x8F6ABC0-0x8F6BFF8`, chosen at game start as the topmost clean stretch of the padding.
+
+## What follows from the addresses
+
+- **The frame generation thread blob and VI-Patch Freecam start on the same byte** (`0x8F6B000`). With fixed addresses they cannot both be active; whichever writes second either fails its zero check or overwrites the first.
+- **ViceTuner's 5,176 B block covers the thread blob and most VI-Patch pieces.** This is exclusivity, not ordering: no load sequence makes them fit.
+- **The register hook blob (3,877 B) and the thread blob (2,068 B) are separate, large requests.** Free space measured in total bytes is not enough; each needs one contiguous stretch. A full VI-Patch set leaves no 3,877 B gap, while a small subset can.
+- **Newer frame generation builds move each piece to the first free stretch** (`native/one/cave_layout.h`, v0.6, with a known-mod table and a refusal when nothing fits). Older builds write at fixed addresses and only check that the bytes are zero, so a cave that another payload touched after that check is a crash during play, not at load. That failure mode is what [`experimental-patches/001-cave-keep-clear-vicetuner.patch`](../experimental-patches/001-cave-keep-clear-vicetuner.patch) reserves room for.
+
+## What we have not tested
+
+- No combination of frame generation, VI-Patch and ViceTuner has been run on a console by us. These are address conflicts, not observed crashes.
+- Only 01.002.001 offsets are published. Other game builds and firmware can differ, and a payload with a wrong offset can corrupt unrelated code.
+- The fork's known-mod table covers the VI-Patch pieces listed above, not every patch system in circulation.
+- The 5,176 B ViceTuner block is quoted from VI-Patch's measurement, not re-measured here.
+
+Corrections are welcome: an address cited with `file:line` is easy to check, and we would rather fix this page than defend it.

@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## v0.1.3 - 10 December 2026
+
+- Added `integration/COMPATIBILITY.md`: the eboot's 11,520-byte text padding, the ranges frame generation, VI-Patch and ViceTuner claim, and which combinations cannot coexist, each address with `file:line`.
+- Added `experimental-patches/SESSION-RUNBOOK.md`: one-hour console session that runs the SKIP TAA and jitter protocols, with prerequisites, per-cell routine and stop rules.
+- No measurement changed, no PDF changed.
+
 ## v0.1.2 - 10 December 2026
 
 - `build_report_v2.py` no longer skips missing figures: it stops and lists them, so a 116 KB report without images cannot be produced silently.
