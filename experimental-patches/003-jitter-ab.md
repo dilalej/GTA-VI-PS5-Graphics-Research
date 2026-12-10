@@ -1,47 +1,47 @@
-# 003 — A/B del signo del jitter a 4K
+# 003 - Jitter sign A/B at 4K
 
-**Objetivo:** saber si el shimmer observado a 4K viene del jitter con ambos ejes negados, no de la cadena FSR4.
-**No toca la consola desde este documento; lo ejecuta Gus/Alejandro.** Sin publicar.
+**Goal:** find out whether the shimmer seen at 4K comes from the jitter with both axes negated, rather than from the FSR4 chain.
+**Status:** protocol only. Not executed. Nothing here touches a console by itself.
 
-## Diseño
+## Design
 
-- **Build:** uno solo para todas las celdas. Preferido `6d1132c` (tiene el guardia de cueva). Si se usa `3e20749` (el del experimento), sin VI-Patch, sin ViceTuner y sin entradas de código del PSP.
-- **Modo:** FSR4-SOLIZ, render 1080p, salida 4K, FG OFF, Sharpness OFF, Color OFF.
-- **SKIP TAA:** ON para todas las celdas (quita el suavizado del TAA y deja ver el shimmer de FSR4). Una celda de control con SKIP OFF.
-- **Jitter:** las cuatro filas del menú, una por celda:
-  1. `BOTH FLIPPED` (default; `/data/ps5-fg-fsr4-jit-game` ausente, `-jit-x`/`-jit-y` ausentes)
+- **Build:** one build for every cell. `6d1132c` preferred (it has the cave guard). If `3e20749` is used (the build of the study), then no VI-Patch, no ViceTuner and no code entries from the patch system in the padding.
+- **Mode:** FSR4-SOLIZ, 1080p render, 4K output, FG OFF, Sharpness OFF, Color OFF.
+- **SKIP TAA:** ON for all cells, which removes TAA smoothing and exposes the FSR4 shimmer. One control cell with SKIP OFF.
+- **Jitter:** the four rows of the menu, one per cell:
+  1. `BOTH FLIPPED` (default; `/data/ps5-fg-fsr4-jit-game` absent, `-jit-x`/`-jit-y` absent)
   2. `GAME` (`/data/ps5-fg-fsr4-jit-game`)
   3. `X FLIPPED` (`/data/ps5-fg-fsr4-jit-x`)
   4. `Y FLIPPED` (`/data/ps5-fg-fsr4-jit-y`)
-- **Escena:** ruta fija de 20 s con paneo lento a 4K; incluye follaje, cables/tejado, texto de carretera, HUD y un coche en movimiento. Repetir en una pose estática de 10 s.
-- **Orden:** ABBA por modo, 2 pares por modo (4 ventanas de 20 s). Una sola sesión; si se cambia de build, repetir todo.
+- **Scene:** fixed 20 s route with a slow 4K pan, including foliage, cables and roof, road text, HUD and a moving car. Repeat with a 10 s static pose.
+- **Order:** ABBA per mode, 2 pairs per mode (4 windows of 20 s). One session only; if the build changes, repeat everything.
 
-## Qué se mide
+## What is measured
 
-| Señal | Cómo | Éxito |
+| Signal | How | Success |
 |---|---|---|
-| Shimmer en bordes | Nota 0–3 en cables, tejado, texto, palmeras; mismo observador y misma ruta | Un modo baja ≥1 punto sin subir ghosting |
-| Ghosting | Nota 0–3 en coche, sombras, HUD | No sube frente a `BOTH FLIPPED` |
-| Estabilidad temporal | `videos/analyze_motion.py` sobre el clip, bins 12–25 px | Un modo baja el residuo ≥10% |
-| Jitter real | Log `jitter phase:` y `jitter in the UBO` | Confirma que el UBO cambia de signo entre celdas |
-| FPS/GPU | `15 s pacing:` y `15 s: chain` | Sin caída >1 fps entre celdas |
+| Edge shimmer | 0-3 score on cables, roof, text, palms; same observer, same route | One mode drops by 1 point or more without raising ghosting |
+| Ghosting | 0-3 score on car, shadows, HUD | Does not rise against `BOTH FLIPPED` |
+| Temporal stability | `tools/analyze_motion.py` on the clip, 12-25 px bins | One mode lowers the residual by 10% or more |
+| Effective jitter | Log `jitter phase:` and `jitter in the UBO` | Confirms the UBO sign changes between cells |
+| FPS and GPU | `15 s pacing:` and `15 s: chain` | No drop above 1 FPS between cells |
 
-## Líneas de log que deciden
+## Log lines that decide
 
-- `jitter phase: apply ... | before: counter ... jitter +x +y | after: ... | ... UBO jitter +x +y` → confirma el signo aplicado.
-- `15 s: chain ...` → coste de la cadena; no debe cambiar por el signo.
-- `15 s TAA skip: ... SKIP ...` → confirma que el TAA está saltado.
-- `15 s pacing: real ...` → FPS de la celda.
+- `jitter phase: apply ... | before: counter ... jitter +x +y | after: ... | ... UBO jitter +x +y` confirms the applied sign.
+- `15 s: chain ...` gives the chain cost; it must not change with the sign.
+- `15 s TAA skip: ... SKIP ...` confirms that TAA is skipped.
+- `15 s pacing: real ...` gives the FPS of the cell.
 
-## Abortos
+## Abort conditions
 
-- Crash, CE-108255, pantalla negra o cuelgue.
-- `jitter in the UBO` no cambia entre celdas: el switch no se está leyendo; no seguir.
-- El modo `GAME` mete ghosting severo en todas las escenas: el default negado era correcto; cerrar la hipótesis.
-- No se puede mantener la misma ruta/velocidad: la comparación visual no vale.
+- Crash, CE-108255, black screen or hang.
+- `jitter in the UBO` does not change between cells: the switch is not being read, stop.
+- `GAME` produces severe ghosting in every scene: the negated default was right, close the hypothesis.
+- The same route and speed cannot be maintained: the visual comparison is worthless.
 
-## Resultado esperado
+## Expected outcome
 
-- Si `GAME` gana a 4K: el default “ambos negados” está mal para 4K; proponer default por salida (4K `GAME`, 1440p `BOTH FLIPPED`) y repetir SKIP/RUN.
-- Si `BOTH FLIPPED` sigue ganando: el shimmer no es el signo; mirar historia/alpha/TAA RUN y no cambiar el default.
-- Si `X` o `Y` gana: hay un eje mal; es un bug de convención, no de calidad del modelo.
+- If `GAME` wins at 4K, the "both negated" default is wrong for 4K. Propose a per-output default (4K `GAME`, 1440p `BOTH FLIPPED`) and repeat the SKIP/RUN comparison.
+- If `BOTH FLIPPED` still wins, the shimmer is not the sign. Look at history, alpha and TAA RUN, and leave the default alone.
+- If `X` or `Y` wins, one axis is wrong: a convention bug, not a model quality problem.

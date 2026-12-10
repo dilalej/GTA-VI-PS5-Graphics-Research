@@ -1,6 +1,16 @@
-import cv2,numpy as np,glob,os,json
+import cv2,numpy as np,glob,os,json,argparse
+from pathlib import Path
 from PIL import Image,ImageDraw
 cv2.setNumThreads(2)
+ap=argparse.ArgumentParser(description='Regenerate the per-view checks used by the motion method.')
+ap.add_argument('--videos', default=str(Path(__file__).resolve().parent.parent/'capture-data'/'videos'),
+                help='folder containing the six .webm clips')
+ap.add_argument('--out', default=None)
+args=ap.parse_args()
+vp=Path(args.videos).resolve()
+if not vp.is_dir() or not list(vp.glob('*.webm')):
+    raise SystemExit(f'no .webm clips in {vp}. Download them from the release, or pass --videos.')
+os.chdir(vp.parent)
 fs=sorted(glob.glob('videos/*.webm')); allframes=[]
 hud=Image.new('RGB',(1260,6*105),'#111111');d=ImageDraw.Draw(hud)
 for i,f in enumerate(fs):
@@ -70,5 +80,5 @@ for name,ri,rt in references:
    xx=i%3*w;yy=i//3*(h+20);out.paste(Image.fromarray(p),(xx,yy+20));d.text((xx+3,yy+3),f'{i+1} {t:.1f}s',fill='white')
   result[name]['regions'][n]=vals;out.save('videos/view-'+name+'-'+n.replace(' ','-')+'.png')
  refim.thumbnail((960,544));refim.save('videos/view-'+name+'-reference.jpg')
-json.dump(result,open('videos/view-metrics.json','w'),indent=2)
+json.dump(result,open(args.out or 'videos/view-metrics.json','w'),indent=2)
 print('COMPLETE',flush=True)

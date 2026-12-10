@@ -2,6 +2,19 @@
 
 All dates are 2026.
 
+## v0.1.1 - 10 December 2026
+
+Corrections found by the publication gate after v0.1 went live. Same tag, new commits.
+
+- Fixed the continuous-telemetry row mapping: 38.9 is SOLIZ 1440p (n=30) and 32.2 is SOLIZ 4K (n=20); TAA 1440p has no continuous median in this set. Full FSR4 1440p does not sit at the 40 cap.
+- Fixed 13/16, not 16/16, for the TAA 4K against TAA 1440p region count.
+- Fixed the edge-width summary: 0.01 to 0.41 px narrower, and the 4K SOLIZ image is not the narrowest of the four in any element.
+- Reworked the licensing: game imagery is not CC BY, and the mixed licence table is now authoritative.
+- Added the missing third-party notices (AMD MIT, Kemerd, LPZ, PS Patch System, Rockstar/Take-Two).
+- Published the missing telemetry (`motion-metrics.json`, `view-metrics.json`, `log_summary.json`, `telemetry/edge/`) and moved the four urban originals out of the forest folder.
+- Made every script runnable with `--data` / `--videos` / `--out`, and translated the two test protocols to English.
+- Added a licence notice to page 1 of the PDF.
+
 ## v0.1 - 10 December 2026
 
 First public release: corrected FSR4 audit and audiovisual evidence.
@@ -11,7 +24,7 @@ First public release: corrected FSR4 audit and audiovisual evidence.
 - Corrected 11-page technical report (`reports/FSR4_BASE_PS5_TECHNICAL_REPORT_v2.pdf`), including a page that lists every change from v1.
 - The original v1 report, unmodified, in `reports/archive/`.
 - Seven original 4K screenshots, four urban and three forest, plus aligned crop montages.
-- Six gameplay clips as release assets, with SHA-256 hashes.
+- Six short gameplay clips (30-37 s each, about 455 MB) as release assets, with SHA-256 hashes.
 - Motion metrics, static metrics, video manifest, payload-log aggregate, and the sampled FPS summary.
 - Eight measurement and report scripts, including two that fail a validation test and say so.
 - Two experimental diffs and two test protocols, with honest validation status.
@@ -30,7 +43,7 @@ Also withdrawn: the v1 edge-width table, which had no generator and no raw data.
 - Model weights and payload binaries from the projects studied.
 - Code and XML from repositories without a redistribution licence.
 - The raw payload log, which contains device-specific paths and process identifiers; an aggregate is published instead.
-- Any personal or device identifier.
+- Any device identifier, console path or process identifier. The tester's name is published with his agreement.
 
 **Not done**
 

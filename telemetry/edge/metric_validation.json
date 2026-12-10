@@ -1,0 +1,40 @@
+{
+ "tests": [
+  {
+   "name": "step_position_width",
+   "n": 300,
+   "pos_mae_px": 0.0104,
+   "pos_p95_px": 0.0321,
+   "width_rel_mae": 0.051,
+   "pass": true
+  },
+  {
+   "name": "thin_line_center_width",
+   "n": 300,
+   "wrong_kind": 0,
+   "pos_mae_px": 0.0176,
+   "pos_p95_px": 0.0434,
+   "width_rel_mae": 0.1426,
+   "pass": true
+  },
+  {
+   "name": "double_edge_60_40_2p0",
+   "npeaks": 2,
+   "peak_ratio": 0.695,
+   "peak_sep_px": 1.726,
+   "kind": "step",
+   "pass": true,
+   "shift_probe_px": 0.8,
+   "shift_gain": 0.454
+  },
+  {
+   "name": "known_jitter_0p15",
+   "n": 40,
+   "true_std_px": 0.1044,
+   "measured_std_px": 0.105,
+   "residual_std_px": 0.0092,
+   "pass": true
+  }
+ ],
+ "overall_pass": true
+}

@@ -10,7 +10,7 @@
 
 - [Measured] TAA costs 1.5 ms at 1440p output and 3.3 ms at 2160p. FSR4-SOLIZ (student S3, 13 kernels) adds 2.15 ms and 4.4–4.5 ms; full FSR4 (teacher P5h, 14 kernels) adds 4.05 ms and 8.6 ms.
 - [Measured] At 4K, full FSR4 costs 4.2 ms more than SOLIZ and frame time rises 4.18 ms (33 to 29 fps): the path is GPU-bound.
-- [Estimate] The 4K TAA frame is about 25.9 ms. A 40 fps budget is 25.0 ms, so a 4.4–8.6 ms upscaler does not fit.
+- [Estimate] The derived 4K base frame with TAA is about 25.9 ms against a 25.0 ms budget for 40 fps. That 0.9 ms difference is smaller than the resolution of the sampled FPS, so treat the two as equal: the base frame alone is already at the 40 fps limit. Adding 4.4–8.6 ms of upscaler cannot fit under either value. The 25.9 ms is derived from the neural-mode FPS minus the measured upscaler cost, not a direct TAA 4K measurement.
 - [Measured] The ps5-mvfg documentation reports 28.9 real plus 28.6 generated fps in 40→120 at 1440p over 228 seconds, and its AUTO preset on base PS5 selects 30→60. "40 FPS sustained" is not stable here.
 
 ## 1. Output chains: what "4K" means
@@ -40,7 +40,7 @@
 
 [Measured] These are block costs, not whole-frame times; geometry, shadows, lighting, post, and UI are separate. Because TAA still runs, the 4K upscaler total is [Estimate] 7.7–7.8 ms for SOLIZ and 11.9 ms for full FSR4.
 
-[Measured] The 286 MiB FSR4 reservation covers the 4K chains (269.8 MiB SOLIZ, 238.4 MiB full). The fork documents that 40 LOCK cannot hold FSR4 plus two generated frames.
+[Measured] The 286 MiB FSR4 reservation covers the 4K chains (269.8 MiB SOLIZ, 238.4 MiB full), as documented in the fork's README. The fork also states that 40 LOCK cannot hold FSR4 plus two generated frames.
 
 ## 3. Frame budget
 
@@ -58,7 +58,7 @@
 
 ## 4. The 40 FPS correction
 
-[Measured] The ps5-mvfg documentation reports a 228-second base-PS5 run on firmware 11.40: 40→120 at 1440p with 28.9 real and 28.6 generated fps. The real rate is below the 40 fps label.
+[Measured] The `ps5-mvfg` documentation (`docs/technical.md`) reports a 228-second base-PS5 run on firmware 11.40: 40→120 at 1440p with 28.9 real and 28.6 generated fps. The real rate is below the 40 fps label.
 
 [Measured] Its AUTO preset on base PS5 selects 30→60, not 40→120.
 

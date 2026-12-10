@@ -48,7 +48,7 @@ flowchart LR
 - **Output 1440P** is a 1440p output that the system scales 1.5x to 4K when the JPEG is saved, so that pair carries the system scaler.
 - **Videos** are 1920x1088 VP9, 10-bit HDR (BT.2020 / PQ), about 59.94 fps. The 4K clips arrive downscaled roughly 2x, the 1440p clips about 1.33x.
 - **Build under test:** F4x `3e20749`, SHA-256 `9b7d32b3...`, 40,472,240 bytes, pre-guard, Sharpness and Color OFF, RCAS 0.
-- **Framing:** four urban screenshots over 82 seconds with near-identical camera (SIFT/RANSAC translation below 0.084 px, scale 1.0000), three exploratory forest screenshots, and six manually panned clips totalling 11,892 frames.
+- **Framing:** four urban screenshots over 82 seconds with near-identical camera (SIFT/RANSAC translation below 0.084 px, scale 1.0000), three exploratory forest screenshots, and six short manually panned clips (30-37 s each) totalling 11,892 sampled frames.
 
 ![The four urban captures: top row SOLIZ 4K and TAA 4K, bottom row SOLIZ 1440p and TAA 1440p](comparisons/screenshots/urban/urban-overview.jpg)
 
@@ -66,11 +66,11 @@ Seven HUD reads per clip, not continuous telemetry. The 40 FPS modes sit on a `4
 
 | Mode | Sampled median | Continuous log median | Read it as |
 |---|---|---|---|
-| TAA 1440p | 40 | 38.9 | At the cap; baseline |
-| SOLIZ 1440p | 40 | 32.2 | At the cap; headroom unknown |
-| FSR4 1440p | 38 | 36.3 | Below the cap |
+| TAA 1440p | 40 | - | At the cap; no continuous median in this set |
+| SOLIZ 1440p | 40 | 38.9 (n=30) | At the cap in the samples; 38.9 sustained |
+| FSR4 1440p | 38 | 36.3 (n=8) | Below the cap |
+| SOLIZ 4K | 33 | 32.2 (n=20) | Includes 3.3 ms of redundant TAA |
 | FSR4 4K | 29 | 26.8 (n=2) | Includes 3.3 ms of redundant TAA |
-| SOLIZ 4K | 33 | - | Includes 3.3 ms of redundant TAA |
 | TAA 4K | 40 | - | At the cap, with sampled drops to 37 |
 
 At 4K the frame is GPU-bound, and the measured cost explains the sampled FPS: full FSR4 adds about 4.2 ms over SOLIZ, and the observed drop matches. A 40 FPS frame budget is 25 ms; the 4K neural modes need 30 to 34.5 ms with TAA still running.
@@ -121,9 +121,16 @@ Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-R
 
 ```bash
 python3 -m pip install pymupdf numpy opencv-python pillow
-python3 tools/build_report_v2.py      # regenerates the corrected PDF from the data
-python3 tools/analyze_motion.py       # regenerates the motion metrics from the clips
+mkdir -p capture-data/videos
+# 1. copy the seven JPEGs here (comparisons/screenshots/*/ originals)
+# 2. copy telemetry/*.json here
+# 3. download the six clips from the release into capture-data/videos/
+python3 tools/build_report_v2.py --data capture-data --out build
+python3 tools/analyze_motion.py  --videos capture-data/videos --out capture-data/motion-metrics.json
+python3 tools/analyze_views.py   --videos capture-data/videos --out capture-data/view-metrics.json
 ```
+
+`capture-data/` is not in the repository: the seven 4K originals live in `comparisons/screenshots/`, and the clips are release assets. The scripts tell you what is missing instead of failing with a stack trace.
 
 The v1 report regenerates from `tools/build_report.py` with identical text and byte size, and all 13 evidence hashes match. That reproducibility is the strongest part of this work: the numbers are real, and the framing is what we corrected.
 
@@ -143,8 +150,8 @@ To check the temporal claim yourself, `tools/edge_temporal.py` measures subpixel
 
 ## Licence and attribution
 
-Text and images: CC BY 4.0. Scripts: MIT. The patches under `experimental-patches/` are diffs against GPL-3.0 code and are distributed under GPL-3.0. See [LICENSING.md](LICENSING.md) and [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+Text, charts and measurements: CC BY 4.0. Scripts: MIT. The patches under `experimental-patches/` are diffs against GPL-3.0-or-later code and are distributed under GPL-3.0-or-later. Game imagery is not licensed by us; see [LICENSING.md](LICENSING.md).
 
-This research studies third-party work and redistributes none of it: no payload binaries, no model weights, no third-party patch code. See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for the projects we build on and the exact limits of what we may share.
+This research studies third-party work and ships no third-party code, binaries, weights or XML. Game imagery is used under the notice in [LICENSING.md](LICENSING.md); [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) credits every project we build on.
 
 Research and testing by Alejandro, with AI assistance from the "La Banda del Patio" agent team. Measurements, corrections and text were produced by that collaboration; the mistakes are ours too, and the changelog shows them.

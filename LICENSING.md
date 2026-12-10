@@ -1,36 +1,57 @@
 # Licensing
 
-This repository mixes three kinds of material, and they do not share one licence.
+This repository mixes material with different rights. The table is the
+authoritative summary; the full licence texts are in `LICENSE`,
+`LICENSE-CODE` and `LICENSE-GPL-3.0`.
 
-| Material | Licence | File |
+| Material | Licence | What it covers |
 |---|---|---|
-| Text, reports, charts and screenshots | CC BY 4.0 | `LICENSE` |
-| Analysis and report scripts | MIT | `LICENSE-CODE` |
-| Experimental diffs in `experimental-patches/` | GPL-3.0 | `LICENSE-GPL-3.0` |
+| Text, reports, charts, diagrams and measurement data | CC BY 4.0 | Our original writing, our charts and the numbers we measured. |
+| Analysis and report scripts in `tools/` | MIT | The Python files we wrote. |
+| Experimental `.patch` files in `experimental-patches/` | GPL-3.0-or-later | Diffs against GPL-3.0-or-later code from ps5-mvfg / ps5-mvfg-fsr4. |
+| Written test protocols in `experimental-patches/*.md` | CC BY 4.0 | Our test plans, not code. |
+| Game screenshots, crops, video frames and clips | Not licensed by us | © Rockstar Games / Take-Two Interactive. Included for research, criticism and commentary only. |
 
-## Why the split
+## Game imagery
 
-The text and the captures are ours; we are happy for anyone to reuse them with credit.
+The screenshots, crops and video frames are captures of Grand Theft Auto VI.
+The game and its imagery are owned by Rockstar Games and Take-Two Interactive.
+We do not grant a CC BY or MIT licence over them. We include selected stills
+and short excerpts for research, criticism and commentary. If you reuse them,
+you must make your own fair-use or quotation assessment and keep the
+attribution. The full-resolution originals and the six clips as captured are not part
+of the CC BY grant; see `ACKNOWLEDGEMENTS.md`.
 
-The scripts are ours too, and MIT is the least friction for reuse.
+If the rights holder objects, the media will be removed and the measurements
+will stand on their own. You can contact the maintainer through the repository's
+issue tracker.
 
-The two diffs patch the `ps5-mvfg-fsr4` tree, which is GPL-3.0. A diff against GPL-3.0 code is a derivative of it, so it carries GPL-3.0. If you apply them, the result is GPL-3.0, whatever you do with the rest of your build.
+## Scripts
 
-## What is not licensed here, because it is not here
+The Python files in `tools/` are MIT-licensed. They are research tools, not a
+product. They come with no warranty and are not intended to modify a console.
 
-- **Model weights** for FSR4, including the `v07 i8` teacher network. AMDs property. Not redistributed.
-- **Payload binaries** from `ps5-mvfg`, `ps5-mvfg-fsr4` or ViceTuner. Available from their own repositories under their own licences.
-- **Code or XML from VI-Patch.** That repository declares no licence, so nothing from it may be copied or redistributed. Loading a file on your own console and publishing it are different acts; we do neither.
-- **The raw payload log**, which contains device-specific paths and process identifiers. An aggregate without identifiers is published instead.
+## Patches
 
-## Game footage
+The two `.patch` files are diffs against GPL-3.0-or-later code. They are
+licensed under GPL-3.0-or-later. They are experimental, have not been run on a
+console by us, and are provided without warranty. No compiled payload is
+distributed here. If you build and distribute a payload from them, you must
+comply with the GPL-3.0-or-later, including source distribution for the whole
+combined work. The two `.md` test protocols are text and fall under CC BY 4.0.
 
-The screenshots and clips are captures of GTA VI. The game, its artwork and its HUD remain the property of Rockstar Games. They are reproduced here for criticism, measurement and research, at the minimum resolution and length needed to support the claims, with no cutscenes, no story content and no assets extracted from the game files. Our CC BY 4.0 licence covers our own text, charts and measurements; it cannot and does not grant any right over Rockstar's material. If the rights holder objects, the media will be removed and the measurements will stand on their own.
+## What is not here
 
-## Attribution
-
-If you reuse the data or the numbers, cite the repository and the version. If you reuse the metric definition, cite this repository and say which version of the metric you used, because a ratio of Gaussian residuals is easy to implement slightly differently and hard to compare across implementations.
+- FSR4 model weights (`v07 i8`, `ext/fsr4-leak`) or any other model weights.
+- Payload binaries (`ps5-fg-f4x.elf`, `ps5-fg-tester.elf`, `vk.bin`,
+  `module-f4x.bin`, `lossless-f4x.bin`) or any other ELF/PRX.
+- Code or XML from VI-Patch (ZiZc3) or Eizovoid.
+- The raw payload log with device paths or process identifiers; an aggregate
+  is published instead.
 
 ## No warranty
 
-The measurements describe one session on one console. They come with no warranty of accuracy, fitness or safety. Nothing here is a recommendation to install anything on your own console, and the authors accept no liability for a console that is bricked, banned or simply unhappy.
+The measurements describe one session on one console. They come with no
+warranty of accuracy, fitness or safety. Nothing here is a recommendation to
+install anything on your own console, and the authors accept no liability for a
+console that is bricked, banned or simply unhappy.

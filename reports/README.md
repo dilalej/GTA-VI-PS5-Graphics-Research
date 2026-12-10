@@ -3,7 +3,7 @@
 | Report | Scope |
 |---|---|
 | [`FSR4_BASE_PS5_TECHNICAL_REPORT_v2.pdf`](FSR4_BASE_PS5_TECHNICAL_REPORT_v2.pdf) | The corrected edition. Eleven pages: executive summary, test design, forest test, urban static comparison, per-region table, visual crops, performance, temporal stability, motion method, conclusions, and a full list of corrections. |
-| [`archive/FSR4_BASE_PS5_TECHNICAL_REPORT_v1.pdf`](archive/FSR4_BASE_PS5_TECHNICAL_REPORT_v1.pdf) | The original, unmodified. Kept so the corrections can be audited rather than trusted. |
+| [`archive/`](archive/) | The original v1 PDF, unmodified, with a notice that it is superseded and why. Kept so the corrections can be audited rather than trusted. |
 | [`01-static-comparison.md`](01-static-comparison.md) | The urban comparison in text: metric definition, 16 regions, paired ratios, the withdrawn edge table, robustness checks. |
 | [`02-temporal-stability.md`](02-temporal-stability.md) | Edge behaviour in motion: method, synthetic validation, fast-pan result, and the cadence confound. |
 | [`03-performance-budget.md`](03-performance-budget.md) | Where a frame goes: output chains, measured block costs, frame budget, why the 4K numbers are GPU-bound. |

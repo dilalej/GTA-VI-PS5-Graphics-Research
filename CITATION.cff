@@ -8,6 +8,10 @@ abstract: >-
 version: "0.1"
 date-released: "2026-12-10"
 license: "CC-BY-4.0"
+notes: >-
+  Text, charts and measurement data are CC BY 4.0; scripts in tools/ are MIT;
+  experimental .patch files are GPL-3.0-or-later; game imagery is (c) Rockstar
+  Games / Take-Two Interactive and is not licensed by us. See LICENSING.md.
 url: "https://github.com/dilalej/GTA-VI-PS5-Graphics-Research"
 authors:
   - name: "Alejandro (La Banda del Patio), with AI assistance"
@@ -18,4 +22,4 @@ keywords:
   - TAA
   - image quality
   - frame generation
-type: software
+type: dataset

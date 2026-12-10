@@ -87,3 +87,7 @@ Three candidates remain as hypotheses:
 ## Conclusion
 
 The edge metric supports greater temporal edge instability in FSR4 than TAA during fast camera motion: the median frame-to-frame edge jump is 46-48% higher at 4K output. [Measured] The effect is modest, 0.03 px per frame, and confounded by cadence and scene differences. [Estimate] The material cannot demonstrate a native 4K aliasing defect, because the capture is 1080p. [Estimate] A controlled A/B at matched frame rate and identical path, ideally native 4K, is required before assigning a visual defect to FSR4. [Hypothesis] Jitter sign is the first integration candidate to test, then history resets and the reactive mask. [Hypothesis]
+
+## Data and code behind this note
+
+`telemetry/edge/summary.json` holds the per-clip, per-bin statistics; `telemetry/edge/*_intervals.csv` are the accepted intervals; `telemetry/edge/metric_validation.json` is the synthetic test result. The scripts are `tools/edge_temporal.py` and `tools/validate_edge_metric.py`. The jitter and history claims come from `native/m3b3/fsr4/fsr4_f4.inc` and the fork's own documentation, not from this dataset.

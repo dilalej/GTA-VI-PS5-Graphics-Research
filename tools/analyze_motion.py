@@ -1,6 +1,16 @@
-import cv2,numpy as np,glob,os,json,subprocess
+import cv2,numpy as np,glob,os,json,subprocess,argparse
+from pathlib import Path
 from PIL import Image,ImageDraw
 cv2.setNumThreads(3)
+ap=argparse.ArgumentParser(description='Regenerate motion metrics from the six clips.')
+ap.add_argument('--videos', default=str(Path(__file__).resolve().parent.parent/'capture-data'/'videos'),
+                help='folder containing the six .webm clips')
+ap.add_argument('--out', default=None)
+args=ap.parse_args()
+vp=Path(args.videos).resolve()
+if not vp.is_dir() or not list(vp.glob('*.webm')):
+    raise SystemExit(f'no .webm clips in {vp}. Download them from the release, or pass --videos.')
+os.chdir(vp.parent)
 files=sorted(glob.glob('videos/*.webm'))
 out={}
 # full resolution luma, sampled 15Hz; track static background at half resolution
@@ -77,7 +87,7 @@ for f in files:
   bins[f'{lo}-{hi}']={'n':len(rs),'speed':q([r[1] for r in rs]),'HF_residual':q([r[5] for r in rs]),'edge_residual':q(es),'edge_n':len(es),'detail':q([r[8] for r in rs])}
  print('BINS',json.dumps(bins),flush=True)
  out[name]={'total_frames':i,'sampled_frames':decoded,'fps':fps,'records':records,'bins':bins}
- json.dump(out,open('videos/motion-metrics.json','w'),indent=2)
+ json.dump(out,open(args.out or 'videos/motion-metrics.json','w'),indent=2)
  # montage views each second
  thumb=Image.new('RGB',(960,((len(samples)+3)//4)*151),'#171717');d=ImageDraw.Draw(thumb)
  for k,(t,s) in enumerate(samples):

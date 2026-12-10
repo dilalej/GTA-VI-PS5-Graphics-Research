@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Alejandro and contributors
+# EXPERIMENTAL - NOT TESTED ON A CONSOLE - NO WARRANTY
+# This patch modifies GPL-3.0-or-later code from ps5-mvfg / ps5-mvfg-fsr4.
 diff --git a/native/one/cave.inc b/native/one/cave.inc
 index 2e31088..e460d2a 100644
 --- a/native/one/cave.inc

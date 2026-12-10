@@ -2,10 +2,16 @@
 """Radial spectrum of the same asphalt ROI in the four 3840x2160 captures.
 Read-only check: a 1440p game image shown on a 4K canvas must lose energy above
 ~2/3 of the 4K Nyquist (the 1.5x system scale). Not a quality score."""
-import cv2, numpy as np
+import cv2, numpy as np, argparse
 from pathlib import Path
 from numpy.fft import fft2, fftshift
-ROOT=Path(__file__).resolve().parent.parent / 'capture-data'
+ap=argparse.ArgumentParser(description='Radial spectrum check on the four urban captures.')
+ap.add_argument('--data', default=str(Path(__file__).resolve().parent.parent / 'capture-data'),
+                help='folder with the seven JPEG captures')
+a0=ap.parse_args()
+ROOT=Path(a0.data).resolve()
+if not list(ROOT.glob('Grand Theft Auto VI_*.jpg')):
+    raise SystemExit(f'no captures in {ROOT}. See README (capture-data layout).')
 files=sorted(ROOT.glob('Grand Theft Auto VI_2026121011*.jpg'))
 labels=['A SOLIZ 4K','B TAA 4K','C SOLIZ 1440p','D TAA 1440p']
 for f,l in zip(files[-4:],labels):

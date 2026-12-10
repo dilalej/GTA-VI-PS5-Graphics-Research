@@ -1,8 +1,17 @@
 import fitz, json, os, numpy as np, cv2, hashlib, glob, shutil, csv
 from pathlib import Path
 from PIL import Image
-root=Path(__file__).parent; os.chdir(root)
-out=root/'publication-v2';out.mkdir(exist_ok=True)
+import argparse
+ap=argparse.ArgumentParser(description='Rebuild the report from captures and metrics.')
+ap.add_argument('--data', default=str(Path(__file__).resolve().parent.parent/'capture-data'),
+                help='folder with the JPEG captures and metric JSON')
+ap.add_argument('--out', default=None, help='output folder')
+args=ap.parse_args()
+root=Path(args.data).resolve()
+if not (root/'urban-metrics.json').exists():
+    raise SystemExit(f'urban-metrics.json not found in {root}. Pass --data or see README (capture-data layout).')
+os.chdir(root)
+out=Path(args.out).resolve() if args.out else root/'publication-v2';out.mkdir(parents=True,exist_ok=True)
 urban=json.load(open('urban-metrics.json')); motion=json.load(open('videos/motion-metrics.json')); manifest=json.load(open('VIDEO-MANIFEST.json'))
 names=['TAA 1440p','SOLIZ 1440p','FSR4 1440p','FSR4 4K','SOLIZ 4K','TAA 4K']
 fps=[[40,40,40,40,40,40,40],[40,40,40,41,39,39,38],[38,38,37,39,39,36,36],[29,30,30,28,29,28,29],[34,35,35,32,33,33,33],[40,40,40,39,41,38,37]]
@@ -80,6 +89,7 @@ def table(p,x,y,widths,headers,rows,fs=9,rowh=20):
  return y
 p=page(1,'FSR4 on base PlayStation 5','Static high-frequency proxy, motion stability and sampled performance | GTA VI')
 img(p,'urban-overview.jpg',34,105,527,307)
+txt(p,34,792,'Text and data CC BY 4.0; game imagery (c) Rockstar Games / Take-Two, used for research and commentary. See LICENSING.md.',7.5,grey)
 txt(p,34,426,'EXECUTIVE SUMMARY',13,teal,True)
 y=para(p,34,446,527,'A single-session comparison of four urban screenshots and six manually panned gameplay clips measures how the neural upscalers behave on a base PlayStation 5. The headline is not a detail gain: it is that the FSR4 test path ran with the game TAA still active in every logged window, so the comparison is TAA+FSR4 against TAA, and the static metric is a normalized high-frequency energy ratio, not a perceptual quality score.',11,15)
 box(p,34,520,166,82,'+15.5%','SOLIZ vs TAA at 4K: median paired high-frequency energy ratio (proxy, not quality)')
@@ -93,7 +103,7 @@ y=table(p,34,y,[155,372],['Field','Value'],[['Console','Base PS5; firmware 12.02
 y=sec(p,y+27,'Evidence inventory')
 y=para(p,34,y,527,'Urban test: four screenshots over 82 seconds, near-identical framing, identical JPEG quantization tables. SIFT / RANSAC inliers B/C/D vs A: 3066 / 2898 / 2862. Estimated translation <0.1 pixel; scale near unity. Native crops avoid resampling for the main metrics.\nForest test: three screenshots, changing camera, clouds and vegetation; exploratory only.\nMotion test: 11,892 captured frames (~198.4 s), 2,975 sampled, 2,962 tracked intervals, 2,025 accepted intervals and 250,630 local patch pairs. Captured frames are not equivalent to unique game frames.',10,14)
 y=sec(p,y+22,'Controls verified after the fact')
-y=para(p,34,y,527,'Payload log (667 logged windows): TAA RUN in 667 of 667, frames with TAA dispatches skipped 0. SKIP was never exercised, so no SKIP result is reported. Build F4x 3e20749, SHA-256 9b7d32b3..., 40,472,240 B, pre-fix; Sharpness and Color OFF, RCAS 0. Output 4K is a 2160p post chain from a 1080p render; Output 1440P is a 1440p output scaled 1.5x by the system when the JPEG is saved. The 1440p pair therefore includes the system scaler. Per-capture insertion is not logged: 29% of logged blocks fall below 80% insertion, so a captured frame may contain TAA only.',10,14)
+y=para(p,34,y,527,'Payload log (667 logged windows): TAA RUN in 667 of 667, frames with TAA dispatches skipped 0. SKIP was never exercised, so no SKIP result is reported. Build F4x 3e20749, SHA-256 9b7d32b3..., 40,472,240 B, pre-fix; the log shows Sharpness and Color OFF in 665 of 668 blocks, RCAS 0. Output 4K is a 2160p post chain from a 1080p render; Output 1440P is a 1440p output scaled 1.5x by the system when the JPEG is saved. The 1440p pair therefore includes the system scaler. Per-capture insertion is not logged: 29% of logged blocks fall below 80% insertion, so a captured frame may contain TAA only.',10,14)
 p=page(3,'Exploratory forest test','Three screenshots | weaker controls, useful initial signal')
 y=table(p,34,116,[65,225,237],['Image','Tester-declared mode','Timestamp'],[['A','SOLIZ 1440p','11:18:43'],['B','TAA 1440p','11:19:39'],['C','SOLIZ 4K','11:28:11']])
 y=sec(p,y+27,'High-frequency energy ratio: median paired ROI ratios (exploratory)')
@@ -120,7 +130,7 @@ for n,v in urban['data'].items():
  z=np.array(v);rows.append([n,f'{(z[0,5]/z[1,5]-1)*100:+.1f}%',f'{(z[2,5]/z[3,5]-1)*100:+.1f}%'])
 y=table(p,34,116,[275,126,126],['Region of interest','4K HF ratio','1440p HF ratio'],rows,rowh=20)
 y=sec(p,y+24,'Edge widths: the v1 table is withdrawn')
-y=para(p,34,y,527,'Version 1 printed a table of 10-90% edge transition widths for 236 matched locations and 944 profiles. No generator script and no raw measurements exist for it, so it cannot be reproduced and is withdrawn here rather than reprinted. Its own numbers do not support the detail reading either: the 4K SOLIZ widths are at most a few hundredths of a pixel narrower than TAA at 4K, and the 1440p SOLIZ column is the narrowest in three of the five elements, which contradicts the idea that extra 4K high-frequency energy means sharper edges. Extra high-frequency content is therefore not evidence of sharper isolated edges, and the subjective impression of a sharper image at 4K remains an impression.',10,14)
+y=para(p,34,y,527,'Version 1 printed a table of 10-90% edge transition widths for 236 matched locations and 944 profiles. No generator script and no raw measurements exist for it, so it cannot be reproduced and is withdrawn here rather than reprinted. Its own numbers do not support the detail reading either: the 4K SOLIZ widths are 0.01 to 0.41 px narrower than TAA at 4K, but the 4K SOLIZ image is not the narrowest of the four in any of the five elements, while the 1440p SOLIZ column is the narrowest in three of the five. Extra high-frequency content is therefore not evidence of sharper isolated edges, and the subjective impression of a sharper image at 4K remains an impression.',10,14)
 p=page(6,'Visual evidence: urban crops','Original-pixel crops | A/B top row, C/D bottom row')
 img(p,'urban-ALPHA-sign.jpg',34,112,250,140);img(p,'urban-fence.jpg',310,112,250,140)
 txt(p,34,265,'ALPHA sign',10,teal,True);txt(p,310,265,'Metal fence',10,teal,True)
@@ -133,7 +143,7 @@ y=chart(p,34,122,527,names,med,42,lambda v:f'{v} FPS',[grey,teal,teal,amber,ambe
 y=table(p,34,y+8,[145,42,42,42,42,42,42,42,48],['Mode','2s','6s','10s','14s','18s','22s','26s','Med.'],[[n,*v,m] for n,v,m in zip(names,fps,med)],fs=8.5,rowh=22)
 y=sec(p,y+26,'Frame-time equivalents')
 y=table(p,34,y,[210,105,106,106],['Mode','Median FPS','ms / frame','vs 40 FPS'],[[n,m,f'{1000/m:.2f}',f'{(m/40-1)*100:+.1f}%'] for n,m in zip(names,med)],rowh=19)
-para(p,34,y+20,527,'The 40 FPS budget is 25 ms/frame. These reciprocals are not GPU timings. The continuous payload telemetry gives lower medians than the HUD: 38.9 at TAA 1440p, 32.2 at SOLIZ 1440p, 36.3 at FSR4 1440p and 26.8 at full FSR4 4K (n=2). Every 1440p mode sits at the 40 LOCK ceiling, limiter 39.96, so its FPS tells us nothing about remaining headroom. TAA costs 3.3 ms at 4K, which is why a 4K FPS number here includes redundant work that an experimental SKIP path would remove. No 1% lows, pacing trace or independent validation of HUD telemetry are available.',10,14)
+para(p,34,y+20,527,'The 40 FPS budget is 25 ms/frame. These reciprocals are not GPU timings. The continuous payload telemetry gives lower medians than the HUD: 38.9 at SOLIZ 1440p (n=30), 32.2 at SOLIZ 4K (n=20), 36.3 at full FSR4 1440p (n=8) and 26.8 at full FSR4 4K (n=2). TAA 1440p and SOLIZ 1440p sit at the 40 LOCK ceiling, limiter 39.96, so their FPS tells us nothing about remaining headroom; full FSR4 1440p does not sit at the cap. TAA costs 3.3 ms at 4K, which is why a 4K FPS number here includes redundant work that an experimental SKIP path would remove. No 1% lows, pacing trace or independent validation of HUD telemetry are available.',10,14)
 p=page(8,'Temporal stability','Motion-compensated local high-frequency residual | lower means less change')
 vals=[v['bins']['12-25']['HF_residual'][1] for v in motion.values()];fast=[v['bins']['25-60']['HF_residual'][1] for v in motion.values()]
 y=sec(p,120,'Moderate movement: 12-25 px per four capture frames')

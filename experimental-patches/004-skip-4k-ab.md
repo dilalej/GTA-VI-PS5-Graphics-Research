@@ -1,50 +1,50 @@
-# 004 — A/B de SKIP TAA a 4K
+# 004 - SKIP TAA A/B at 4K
 
-**Objetivo:** medir el ahorro real de SKIP a 4K (esperado 3,3 ms) y sus efectos en imagen: historia, alpha, otras salidas y shimmer.
-**No toca la consola desde este documento; lo ejecuta Gus/Alejandro.** Sin publicar.
+**Goal:** measure the real saving from SKIP at 4K (expected 3.3 ms) and its effects on the image: history, alpha, other outputs and shimmer.
+**Status:** protocol only. Not executed. Nothing here touches a console by itself.
 
-## Diseño
+## Design
 
-- **Build:** `6d1132c` (guardia de cueva) o `3e20749` solo si no hay VI-Patch/ViceTuner/PSP con código en el padding.
-- **Modos:** FSR4-SOLIZ y FSR4 FULL, uno por bloque. Render 1080p, salida 4K.
-- **TAA:** RUN (control) vs SKIP (`/data/ps5-fg-fsr4-skip-taa`).
-- **FG:** OFF. **Sharpness/Color:** OFF. **Jitter:** el ganador de 003; si no se ha hecho 003, `BOTH FLIPPED` y anotarlo.
-- **FPS:** primero `UNLOCK 120HZ` para ver el coste crudo; después `40 LOCK 120HZ` para ver si el pacing aguanta.
-- **Ventanas:** 30 s de medida + 5 s de asentamiento; ABBA por par; 2 pares de screening y 6 de confirmación.
-- **Escenas:** conducción (coche/sombras), follaje/HUD (minimapa, texto), transición RUN→SKIP→RUN.
+- **Build:** `6d1132c` (cave guard), or `3e20749` only if no VI-Patch, ViceTuner or patch-system code sits in the padding.
+- **Modes:** FSR4-SOLIZ and full FSR4, one per block. 1080p render, 4K output.
+- **TAA:** RUN (control) against SKIP (`/data/ps5-fg-fsr4-skip-taa`).
+- **FG:** OFF. **Sharpness and Color:** OFF. **Jitter:** the winner of 003; if 003 has not been run, `BOTH FLIPPED`, and record that.
+- **FPS:** first `UNLOCK 120HZ` to see the raw cost, then `40 LOCK 120HZ` to see whether pacing holds.
+- **Windows:** 30 s of measurement plus 5 s of settling; ABBA per pair; 2 screening pairs and 6 confirmation pairs.
+- **Scenes:** driving (car and shadows), foliage and HUD (minimap, text), RUN to SKIP to RUN transition.
 
-## Qué se mide
+## What is measured
 
-| Señal | Log | Esperado |
+| Signal | Log | Expected |
 |---|---|---|
-| TAA real | `15 s: chain ... TAA 3.3 ms` | SKIP: ~0 ms |
-| Cadena | `15 s: chain ... GPU 4.4–4.5 ms` (SOLIZ) / `8.6` (FULL) | No cambia |
-| Total | `upscaler_total_ms` (TAA + cadena) | SKIP: 7,8 → 4,4–4,5 |
-| FPS | `15 s pacing: real ...` | SOLIZ 33 → 37–38; FULL 29 → ~32 |
-| Skip activo | `15 s TAA skip: ... SKIP ... frames with the TAA's dispatches skipped N` | N > 0 y ~todos los frames con bloque |
-| Rechazos | `frames with our block where the TAA still ran ...` | 0 en el camino normal; si >0, leer `SKIP: NOT patched` |
-| Historia | Transición SKIP→RUN | Ghosting ≤1 s; si dura más, el reset 002 es necesario |
-| Alpha | HUD/texto/cristales/partículas | Sin alpha viejo visible; si aparece, no publicar SKIP como seguro |
-| Shimmer | Paneo lento a 4K | No debe empeorar frente a RUN; si empeora, el ahorro no es gratis |
+| Real TAA cost | `15 s: chain ... TAA 3.3 ms` | SKIP: about 0 ms |
+| Chain cost | `15 s: chain ... GPU 4.4-4.5 ms` (SOLIZ) / `8.6` (FULL) | Unchanged |
+| Total | `upscaler_total_ms` (TAA plus chain) | SKIP: 7.8 down to 4.4-4.5 |
+| FPS | `15 s pacing: real ...` | SOLIZ 33 to 37-38; FULL 29 to about 32 |
+| Skip active | `15 s TAA skip: ... SKIP ... frames with the TAA's dispatches skipped N` | N above 0 and roughly every frame with a block |
+| Rejections | `frames with our block where the TAA still ran ...` | 0 on the normal path; if above 0, read `SKIP: NOT patched` |
+| History | SKIP to RUN transition | Ghosting for 1 s or less; if longer, patch 002 is needed |
+| Alpha | HUD, text, glass, particles | No stale alpha; if it appears, do not publish SKIP as safe |
+| Shimmer | Slow 4K pan | Must not get worse than RUN; if it does, the saving is not free |
 
-## Líneas que obligan a abortar
+## Lines that force an abort
 
-- `15 s TAA skip: ... RUN ... skipped 0` con SKIP activado: el switch no se leyó o el bloque no entra.
-- `frames with our block where the TAA still ran ...` > 10%: la firma no pasa la lista; no es SKIP limpio.
-- `taa_ms` > 0,5 ms con SKIP: solo se saltó una parte.
-- Crash, CE-108255, pantalla negra, cuelgue o `NO ROOM` en el loader.
-- Ghosting >1–2 s en la transición, o alpha claramente viejo en HUD/texto.
-- `real_fps` cae >2 fps frente a RUN: el coste se está pagando en otro sitio.
+- `15 s TAA skip: ... RUN ... skipped 0` with SKIP enabled: the switch was not read or the block did not enter.
+- `frames with our block where the TAA still ran ...` above 10%: the signature does not pass the list, so this is not a clean SKIP.
+- `taa_ms` above 0.5 ms with SKIP: only part of it was skipped.
+- Crash, CE-108255, black screen, hang or `NO ROOM` in the loader.
+- Ghosting longer than 1-2 s at the transition, or clearly stale alpha in HUD or text.
+- `real_fps` drops by more than 2 FPS against RUN: the cost is being paid somewhere else.
 
-## Cuentas que deben salir
+## Arithmetic that has to come out
 
-- SOLIZ 4K: 30,3 ms − 3,3 = 27,0 ms → **37,0 fps**. Si sale 33–34, el TAA no se saltó o el coste no era 3,3.
-- FULL 4K: 34,5 ms − 3,3 = 31,2 ms → **32,0 fps**. Si sale 29–30, igual.
-- A SOLIZ le faltan **~2,0 ms** para 25 ms; a FULL, **~6,2 ms**. SKIP solo no lleva a 40.
-- Si SOLIZ+SKIP sale ≥37 y el shimmer no empeora, la siguiente prueba es recortar 2 ms (barreras/RCAS/exposure), no bajar el render.
+- SOLIZ 4K: 30.3 ms - 3.3 = 27.0 ms, which is **37.0 FPS**. If it lands at 33-34, either TAA was not skipped or the cost was not 3.3 ms.
+- FULL 4K: 34.5 ms - 3.3 = 31.2 ms, which is **32.0 FPS**. Same reading if it lands at 29-30.
+- SOLIZ is left **~2.0 ms** short of 25 ms; FULL, **~6.2 ms**. SKIP alone does not reach 40.
+- If SOLIZ+SKIP reaches 37 or more and shimmer does not worsen, the next test is to find 2 ms elsewhere (barriers, RCAS, exposure), not to lower the render resolution.
 
-## Después
+## Afterwards
 
-- Si SKIP funciona y SOLIZ 4K queda en 37–38: probar el parche 002 (reset de historia) y la matriz 003 (jitter) antes de proponer un default.
-- Si SKIP funciona pero el shimmer/alpha empeora: mantener SKIP como modo de rendimiento documentado, no como recomendación general.
-- Si SKIP no funciona: guardar `SKIP: NOT patched` y comparar la firma con 01.002.003; no cambiar el build a ciegas.
+- If SKIP works and SOLIZ 4K lands at 37-38, test patch 002 (history reset) and the 003 jitter matrix before proposing any default.
+- If SKIP works but shimmer or alpha gets worse, keep SKIP as a documented performance mode, not as a general recommendation.
+- If SKIP does not work, save `SKIP: NOT patched` and compare the signature against 01.002.003; do not change the build blindly.

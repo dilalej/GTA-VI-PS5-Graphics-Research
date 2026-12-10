@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Reproduce the report's 16-ROI fine-detail indicator and test its sensitivity to a
 generic high-frequency boost. No console, no image modification; read-only on the captures."""
-import json, cv2, numpy as np
+import json, cv2, numpy as np, argparse
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent / 'capture-data'
+ap = argparse.ArgumentParser(description='Reproduce the 16-ROI indicator and its sensitivity.')
+ap.add_argument('--data', default=str(Path(__file__).resolve().parent.parent / 'capture-data'),
+                help='folder with urban-metrics.json and the seven JPEG captures')
+a0 = ap.parse_args()
+ROOT = Path(a0.data).resolve()
+if not (ROOT/'urban-metrics.json').exists():
+    raise SystemExit(f'urban-metrics.json not found in {ROOT}. See README (capture-data layout).')
 u = json.load(open(ROOT/'urban-metrics.json'))
 files = [ROOT/f for f in u['files']]
 A,B,C,D = [cv2.imread(str(f),0).astype(np.float32) for f in files]

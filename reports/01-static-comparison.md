@@ -45,7 +45,7 @@ Why we still use it: it is cheap, deterministic and comparable across images of 
 | SOLIZ / TAA at 4K (A/B) | **+15.50%** (CI [12.59, 21.28]) | +42.97% | 16/16 |
 | SOLIZ / TAA at 1440p (C/D) | **+3.73%** (CI [2.46, 4.80]) | - | 16/16 |
 | SOLIZ 4K / SOLIZ 1440p (A/C) | +15.79% | - | 16/16 |
-| TAA 4K / TAA 1440p (B/D) | +2.83% | - | 16/16 |
+| TAA 4K / TAA 1440p (B/D) | +2.83% | - | 13/16 |
 
 Read the last two rows carefully: they are **Measured**, but they compare different output paths and include the system 1.5x scaler. They are not a clean resolution experiment.
 
@@ -87,7 +87,7 @@ Both are medians of paired ratios within one image pair.
 
 The previous edition printed 10-90% edge transition widths for "236 matched edge locations, 944 profiles". No generator script and no raw measurements exist for it, so it cannot be reproduced. It is withdrawn here rather than republished.
 
-What its own numbers showed, for the record: the 4K SOLIZ column was at most a few hundredths of a pixel narrower than TAA at 4K, while the 1440p SOLIZ column was the narrowest in three of five elements. A meaningful detail gain would show up here, and it does not.
+What its own numbers showed, for the record: the 4K SOLIZ widths are 0.01 to 0.41 px narrower than TAA at 4K, but the 4K SOLIZ image is not the narrowest of the four in any of the five elements, and the 1440p SOLIZ column is the narrowest in three of the five. A meaningful detail gain would show up as a consistent narrowing, and it does not.
 
 This is the strongest internal contradiction in the whole study, and it is why the +15.50% is described as energy rather than detail.
 

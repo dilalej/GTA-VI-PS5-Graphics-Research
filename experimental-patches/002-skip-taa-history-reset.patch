@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Alejandro and contributors
+# EXPERIMENTAL - NOT TESTED ON A CONSOLE - NO WARRANTY
+# This patch modifies GPL-3.0-or-later code from ps5-mvfg / ps5-mvfg-fsr4.
 diff --git a/native/m3b3/fsr4/fsr4_f4.inc b/native/m3b3/fsr4/fsr4_f4.inc
 index 3fcf2f3..b4cea79 100644
 --- a/native/m3b3/fsr4/fsr4_f4.inc

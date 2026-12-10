@@ -2,7 +2,7 @@
 
 **Nothing here has been run on a console by us, and nothing has been sent upstream.** The validation status of each file is stated below, exactly.
 
-These are diffs against the `ps5-mvfg-fsr4` tree, which is GPL-3.0. The diffs are therefore distributed under GPL-3.0. They are published so a maintainer or another tester can review the idea without us claiming a fix.
+These are diffs against the `ps5-mvfg-fsr4` tree, which is GPL-3.0-or-later. The `.patch` files are therefore distributed under GPL-3.0-or-later; the `.md` test protocols are text and fall under CC BY 4.0. They are published so a maintainer or another tester can review the idea without us claiming a fix.
 
 | File | What it does | Validation status |
 |---|---|---|

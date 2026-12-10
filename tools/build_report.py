@@ -1,8 +1,17 @@
 import fitz, json, os, numpy as np, cv2, hashlib, glob, shutil, csv
 from pathlib import Path
 from PIL import Image
-root=Path(__file__).parent; os.chdir(root)
-out=root/'publication';out.mkdir(exist_ok=True)
+import argparse
+ap=argparse.ArgumentParser(description='Rebuild the report from captures and metrics.')
+ap.add_argument('--data', default=str(Path(__file__).resolve().parent.parent/'capture-data'),
+                help='folder with the JPEG captures and metric JSON')
+ap.add_argument('--out', default=None, help='output folder')
+args=ap.parse_args()
+root=Path(args.data).resolve()
+if not (root/'urban-metrics.json').exists():
+    raise SystemExit(f'urban-metrics.json not found in {root}. Pass --data or see README (capture-data layout).')
+os.chdir(root)
+out=Path(args.out).resolve() if args.out else root/'publication';out.mkdir(parents=True,exist_ok=True)
 urban=json.load(open('urban-metrics.json')); motion=json.load(open('videos/motion-metrics.json')); manifest=json.load(open('VIDEO-MANIFEST.json'))
 names=['TAA 1440p','SOLIZ 1440p','FSR4 1440p','FSR4 4K','SOLIZ 4K','TAA 4K']
 fps=[[40,40,40,40,40,40,40],[40,40,40,41,39,39,38],[38,38,37,39,39,36,36],[29,30,30,28,29,28,29],[34,35,35,32,33,33,33],[40,40,40,39,41,38,37]]
