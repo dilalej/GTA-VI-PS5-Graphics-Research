@@ -50,6 +50,14 @@ flowchart LR
 - **Build under test:** F4x `3e20749`, SHA-256 `9b7d32b3...`, 40,472,240 bytes, pre-guard, Sharpness and Color OFF, RCAS 0.
 - **Framing:** four urban screenshots over 82 seconds with near-identical camera (SIFT/RANSAC translation below 0.084 px, scale 1.0000), three exploratory forest screenshots, and six manually panned clips totalling 11,892 frames.
 
+![The four urban captures: top row SOLIZ 4K and TAA 4K, bottom row SOLIZ 1440p and TAA 1440p](comparisons/screenshots/urban/urban-overview.jpg)
+
+*The four urban captures, A/B on top, C/D below. The camera barely moved; the difference between the images is the mode.*
+
+![Aligned crop montage of foliage, A B C left to right](comparisons/screenshots/forest/triple-right_foliage.jpg)
+
+*Aligned crop montage of the same foliage, exploratory forest set, A/B/C left to right. Actual crops, not mockups. Every crop in the repository is at native pixel coordinates so nothing is resampled before measurement.*
+
 ---
 
 ## Performance, as sampled
@@ -92,11 +100,11 @@ At 4K the frame is GPU-bound, and the measured cost explains the sampled FPS: fu
 | [`methodology/`](methodology/) | How the captures, metrics and validations work |
 | [`telemetry/`](telemetry/) | Machine-readable metrics, video manifest, hashes |
 | [`comparisons/screenshots/`](comparisons/screenshots/) | Original crops and aligned montages |
-| [`comparisons/videos/`](comparisons/videos/) | Clip index; the six WebM files ship as release assets |
+| [`comparisons/videos/`](comparisons/videos/) | Clip index; the six WebM files ship as [release assets](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1) |
 | [`experimental-patches/`](experimental-patches/) | Two diffs and two test protocols, with honest validation status |
 | [`tools/`](tools/) | Scripts that regenerate the numbers and the PDF |
 
-Heavy media lives in [releases](../../releases), not in the git history: six clips, about 433 MB, plus the complete evidence bundle.
+Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1), not in the git history: six clips, about 433 MB.
 
 ---
 
