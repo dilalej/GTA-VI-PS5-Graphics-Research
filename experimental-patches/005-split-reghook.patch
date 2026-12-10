@@ -1,0 +1,666 @@
+diff --git a/native/m2r/build.sh b/native/m2r/build.sh
+index a0b1378..84e18b7 100644
+--- a/native/m2r/build.sh
++++ b/native/m2r/build.sh
+@@ -35,6 +35,15 @@ if "$LLVM_BIN/llvm-objdump" -d "$B/reghook.elf" | grep -q '(%rip)'; then echo "F
+ h2=$("$LLVM_BIN/llvm-nm" "$B/reghook.elf" | awk '$3 == "hook2" {print $1}')
+ want=$(sed -n 's/^#define REG_HOOK2_OFF \(0x[0-9A-Fa-f]*\)u.*/\1/p' "$HERE/reg_shared.h" | tr -d '\r')
+ [ -n "$h2" ] && [ $((16#$h2)) -eq $((want)) ] || { echo "FAIL: hook2 at 0x${h2:-?}, m2inj arms $want"; exit 1; }
++# patch 005: the split copies reg_entry and hook2 by size (reghook_split.h); keep the two true to the blob
++en=$("$LLVM_BIN/llvm-nm" -S "$B/reghook.elf" | awk '$4 == "reg_entry" {print $2}')
++h2s=$("$LLVM_BIN/llvm-nm" -S "$B/reghook.elf" | awk '$4 == "hook2" {print $2}')
++want_en=$(sed -n 's/^#define REG_ENTRY_LEN \(0x[0-9A-Fa-f]*\)u.*/\1/p' "$HERE/reghook_split.h" | tr -d '\r')
++want_h2s=$(sed -n 's/^#define REG_HOOK2_LEN \(0x[0-9A-Fa-f]*\)u.*/\1/p' "$HERE/reghook_split.h" | tr -d '\r')
++[ -n "$en" ] && [ -n "$want_en" ] && [ $((16#$en)) -eq $((want_en)) ] || {
++  echo "FAIL: reg_entry is ${en:-?} bytes, reghook_split.h says ${want_en:-?}"; exit 1; }
++[ -n "$h2s" ] && [ -n "$want_h2s" ] && [ $((16#$h2s)) -eq $((want_h2s)) ] || {
++  echo "FAIL: hook2 is ${h2s:-?} bytes, reghook_split.h says ${want_h2s:-?}"; exit 1; }
+ python3 - "$B/reghook.bin" "$HERE/reghook_blob.h" "$HERE/reghook.c" "$HERE/reg_shared.h" <<'EOF'
+ import hashlib, sys
+ b = open(sys.argv[1], 'rb').read()
+diff --git a/native/m2r/m2inj.c b/native/m2r/m2inj.c
+index 73b3eb1..de44eea 100644
+--- a/native/m2r/m2inj.c
++++ b/native/m2r/m2inj.c
+@@ -24,6 +24,7 @@
+ 
+ #include "reghook_blob.h"
+ #include "reg_shared.h"
++#include "reghook_split.h"
+ #include "fw_profiles.h"
+ #include "proc_write.h"
+ 
+@@ -265,6 +266,12 @@ int M2INJ_VERIFY(int pid, uintptr_t base);
+  * and before anything else (the game check included); 0 = the game's code is not readable yet */
+ int M2INJ_PATCH(int pid);
+ #endif
++#ifdef M2INJ_HOOK2
++/* the one payload (native/one/cave.inc) defines this: hook2's runtime address when the launch hook is split in two
++ * pieces (the /data/ps5-fg-split-reghook test switch); 0 = one piece, or no room for the second (the game check says
++ * why and refuses before anything is written) */
++uintptr_t M2INJ_HOOK2(int pid, uintptr_t base);
++#endif
+ 
+ /* Try to install the hook on `pid`. Returns 1 if installed (or already ours), 0 if the process is not ready yet,
+  * -1 (M2INJ_VERIFY builds only) if the game is not the build these addresses are for - nothing written. */
+@@ -275,6 +282,13 @@ static const uint8_t *g_hook_bytes;
+ static uintptr_t g_hook_at, g_hook_base, g_hook_got;
+ static uint64_t g_hook_orig;
+ static unsigned g_hook_len;
++/* patch 005: the second piece (hook2) and the GOT2 slot reg_entry installs it in, watched the same way until the
++ * game's first RegisterBuffers2 call; 0 length = the single-piece layout */
++static const uint8_t *g_hook2_bytes;
++static uintptr_t g_hook2_at;
++static unsigned g_hook2_len;
++static uintptr_t g_got2;
++static uint64_t g_got2_orig;
+ static int try_install(pid_t pid, uintptr_t *data_out) {
+     const uintptr_t base = (uintptr_t)kernel_dynlib_mapbase_addr(pid, 0);
+     if (!base) {
+@@ -305,6 +319,19 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
+ #else
+     const uintptr_t cave = base + VA_CAVE, data = base + VA_DATA;
+ #endif
++#ifdef M2INJ_HOOK2
++    /* patch 005: the one payload places hook2 in its own free stretch when /data/ps5-fg-split-reghook is set. The
++     * marker and both places are decided together in cave.inc, so the default (no marker) is the single piece. */
++    const uintptr_t hook2_at = M2INJ_HOOK2((int)pid, base);
++#else
++    const uintptr_t hook2_at = 0;
++#endif
++    const int split = hook2_at != 0;
++    if (split && (hook2_at < base + VA_CAVE || hook2_at + REG_HOOK2_LEN > base + VA_CAVE_END ||
++                  (hook2_at < cave ? cave < hook2_at + REG_HOOK2_LEN : hook2_at < cave + REG_ENTRY_LEN))) {
++        g_why = "the two pieces of the launch hook have no valid, separate places";
++        return 0;
++    }
+     uint64_t cur = 0;
+     if (rd(pid, got, &cur, 8) != 0) {
+         g_why = "its RegisterBuffers2 slot cannot be read";
+@@ -335,22 +362,39 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
+     }
+ 
+     static uint8_t blob[VA_CAVE_END - VA_CAVE];
+-    memcpy(blob, reghook_blob, reghook_blob_len);
+-    int nph = 0;
+-    for (unsigned i = 0; i + 8 <= reghook_blob_len; i++) {
+-        uint64_t v;
+-        memcpy(&v, blob + i, 8);
+-        if (v == REG_PLACEHOLDER) {
+-            uint64_t da = data;
+-            memcpy(blob + i, &da, 8);
+-            nph++;
++    static uint8_t entry_piece[REG_ENTRY_LEN];
++    static uint8_t hook2_piece[REG_HOOK2_LEN];
++    int nph = 0, nph2 = 0;
++    if (!split) {
++        memcpy(blob, reghook_blob, reghook_blob_len);
++        for (unsigned i = 0; i + 8 <= reghook_blob_len; i++) {
++            uint64_t v;
++            memcpy(&v, blob + i, 8);
++            if (v == REG_PLACEHOLDER) {
++                uint64_t da = data;
++                memcpy(blob + i, &da, 8);
++                nph++;
++            }
+         }
++        if (nph < 1) {
++            out("ABORT: placeholder x%d (need >=1)\n", nph);
++            return 0;
++        }
++        out("blob placeholders patched: %d\n", nph);
++    } else {
++        if (reghook_blob_len != REG_HOOK2_OFF + REG_HOOK2_LEN || REG_ENTRY_LEN > REG_HOOK2_OFF) {
++            out("ABORT: blob %u bytes does not match the split layout (entry %u, hook2 %#x + %u)\n", reghook_blob_len,
++                (unsigned)REG_ENTRY_LEN, (unsigned)REG_HOOK2_OFF, (unsigned)REG_HOOK2_LEN);
++            return 0;
++        }
++        nph = reghook_split_copy(entry_piece, reghook_blob, reghook_blob_len, REG_ENTRY_OFF, REG_ENTRY_LEN, data);
++        nph2 = reghook_split_copy(hook2_piece, reghook_blob, reghook_blob_len, REG_HOOK2_OFF, REG_HOOK2_LEN, data);
++        if (nph < 1 || nph2 < 1) {
++            out("ABORT: split placeholders x%d (entry) + x%d (hook2), need >=1 each\n", nph, nph2);
++            return 0;
++        }
++        out("blob placeholders patched: %d (entry) + %d (hook2)\n", nph, nph2);
+     }
+-    if (nph < 1) {
+-        out("ABORT: placeholder x%d (need >=1)\n", nph);
+-        return 0;
+-    }
+-    out("blob placeholders patched: %d\n", nph);
+     struct reg_shared s;
+     memset(&s, 0, sizeof(s));
+     s.magic = REG_MAGIC;
+@@ -368,6 +412,8 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
+      * module region + pool are taken late by the SetFlip hook (threadblob a_sf), the 11.40 path. */
+     uint64_t v2 = 0;
+     (void)rd(pid, base + REG_VA_GOT2, &v2, 8);
++    g_got2 = base + REG_VA_GOT2;
++    g_got2_orig = v2;
+     s.fn_alloc2 = fw_alloc2_at_arm(g_fw, v2, base, REG_VA_EBOOT_END);
+     out("second allocator GOT %#lx = %#lx -> fn_alloc2 %#lx (%s)\n", (unsigned long)(base + REG_VA_GOT2),
+         (unsigned long)v2, (unsigned long)s.fn_alloc2,
+@@ -375,7 +421,7 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
+ 
+     s.fn_mprotect = fmp;
+     s.got2 = base + REG_VA_GOT2;
+-    s.hook2_addr = cave + REG_HOOK2_OFF;
++    s.hook2_addr = split ? hook2_at : cave + REG_HOOK2_OFF;
+     s.want_expand = 1;
+     s.nbuf = g_nbuf();
+     s.buf_bytes = BUF_BYTES;
+@@ -404,16 +450,31 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
+ #ifdef NO_LATE_ALLOC
+     s.late_done = 1; /* control build: hook2 only logs the game's requests, it allocates nothing of ours */
+ #endif
+-    if (wr(pid, data, &s, sizeof(s)) != 0 || wr(pid, cave, blob, reghook_blob_len) != 0) {
+-        g_why = "writing the hook into the game failed";
+-        return 0;
++    if (!split) {
++        if (wr(pid, data, &s, sizeof(s)) != 0 || wr(pid, cave, blob, reghook_blob_len) != 0) {
++            g_why = "writing the hook into the game failed";
++            return 0;
++        }
++    } else {
++        if (wr(pid, data, &s, sizeof(s)) != 0 || wr(pid, cave, entry_piece, sizeof(entry_piece)) != 0 ||
++            wr(pid, hook2_at, hook2_piece, sizeof(hook2_piece)) != 0) {
++            g_why = "writing the split hook into the game failed";
++            return 0;
++        }
+     }
+     if (set_got(pid, got, cave) != 0) {
+         g_why = "pointing RegisterBuffers2 at the hook failed";
+         return 0;
+     }
+-    g_hook_bytes = blob, g_hook_at = cave, g_hook_base = base, g_hook_got = got, g_hook_orig = cur;
+-    g_hook_len = reghook_blob_len;
++    g_hook_bytes = split ? entry_piece : blob, g_hook_at = cave, g_hook_base = base, g_hook_got = got, g_hook_orig = cur;
++    g_hook_len = split ? sizeof(entry_piece) : reghook_blob_len;
++    g_hook2_bytes = split ? hook2_piece : 0;
++    g_hook2_at = split ? hook2_at : 0;
++    g_hook2_len = split ? sizeof(hook2_piece) : 0;
++    if (split)
++        out("split launch hook: entry %#lx..%#lx, second-allocator hook %#lx..%#lx\n", (unsigned long)cave,
++            (unsigned long)(cave + sizeof(entry_piece)), (unsigned long)hook2_at,
++            (unsigned long)(hook2_at + sizeof(hook2_piece)));
+     out("hooked pid %d (installed before/at startup)\n", pid);
+     return 1;
+ }
+@@ -511,26 +572,44 @@ int main(void) {
+         /* issue #2: another patcher (the PS Patch System writes the entries switched on in its settings after us) can
+          * write into the game's code padding over the hook. Until the game's first call, a changed hook is caught
+          * here and the game's own RegisterBuffers2 put back, so the game starts without frame generation instead of
+-         * crashing in half-overwritten code. Compared only on a good read (rd zero-fills a failed one). */
++         * crashing in half-overwritten code. Compared only on a good read (rd zero-fills a failed one). With the
++         * split (patch 005) both pieces are watched: an overwritten hook2 would be installed in GOT2 by reg_entry
++         * and called at the game's 6.2 GiB allocation. */
++        int bad = 0;
++        const uint8_t *want = 0;
++        uintptr_t at = 0;
++        unsigned len = 0;
+         if (g_hook_len && g_hook_len <= sizeof(now) && rd(hooked, g_hook_at, now, g_hook_len) == 0 &&
+             memcmp(now, g_hook_bytes, g_hook_len) != 0) {
+-            unsigned a = 0, b = g_hook_len;
+-            while (a < b && now[a] == g_hook_bytes[a])
++            bad = 1, want = g_hook_bytes, at = g_hook_at, len = g_hook_len;
++        } else if (g_hook2_len && g_hook2_len <= sizeof(now) && rd(hooked, g_hook2_at, now, g_hook2_len) == 0 &&
++                   memcmp(now, g_hook2_bytes, g_hook2_len) != 0) {
++            bad = 2, want = g_hook2_bytes, at = g_hook2_at, len = g_hook2_len;
++        }
++        if (bad) {
++            unsigned a = 0, b = len;
++            while (a < b && now[a] == want[a])
+                 a++;
+-            while (b > a && now[b - 1] == g_hook_bytes[b - 1])
++            while (b > a && now[b - 1] == want[b - 1])
+                 b--;
+             const int back = set_got(hooked, g_hook_got, g_hook_orig) == 0;
+             rd(hooked, data, &s, sizeof(s));
+-            out("the launch hook's code was written over after it went in: game code %#lx..%#lx (of the hook's "
++            int back2 = -1;
++            if (s.h2_installed && g_got2) {
++                const uint64_t orig = g_got2_orig;
++                back2 = wr(hooked, g_got2, &orig, 8);
++            }
++            out("the %s's code was written over after it went in: game code %#lx..%#lx (of the hook's "
+                 "%#lx..%#lx) changed - another patcher writes into the game's code padding (the PS Patch System "
+                 "writes the entries switched on in its settings after frame generation's code goes in)\n",
+-                (unsigned long)(g_hook_at - g_hook_base + a), (unsigned long)(g_hook_at - g_hook_base + b),
+-                (unsigned long)(g_hook_at - g_hook_base), (unsigned long)(g_hook_at - g_hook_base + g_hook_len));
+-            out("%s (seen_calls %lu)\nm2inj: done\n",
++                bad == 1 ? "launch hook" : "second-allocator hook", (unsigned long)(at - g_hook_base + a),
++                (unsigned long)(at - g_hook_base + b), (unsigned long)(at - g_hook_base),
++                (unsigned long)(at - g_hook_base + len));
++            out("%s%s (seen_calls %lu)\nm2inj: done\n",
+                 back ? "the game's own RegisterBuffers2 is back in its slot: the game runs without frame generation at "
+                        "this launch"
+                      : "putting the game's own RegisterBuffers2 back FAILED: close the game",
+-                (unsigned long)s.seen_calls);
++                back2 == 0 ? "; the second allocator's GOT2 was put back too" : "", (unsigned long)s.seen_calls);
+             return 4;
+         }
+         sleep_ms(POLL_MS);
+diff --git a/native/m2r/m2r.c b/native/m2r/m2r.c
+index f0ba7f3..19cac58 100644
+--- a/native/m2r/m2r.c
++++ b/native/m2r/m2r.c
+@@ -15,6 +15,7 @@
+ #include <string.h>
+ #include <time.h>
+ #include <unistd.h>
++#include <sys/stat.h>
+ #include <sys/sysctl.h>
+ #include <sys/user.h>
+ 
+@@ -24,6 +25,7 @@
+ 
+ #include "reghook_blob.h"
+ #include "reg_shared.h"
++#include "reghook_split.h"
+ 
+ #define TITLE_ID "PPSA38500"
+ #define AUTHID_DEBUGGER UINT64_C(0x4800000000010003)
+@@ -247,6 +249,16 @@ int main(void) {
+         out("ABORT: GOT target %#lx is not a library function\nm2r: done\n", (unsigned long)cur);
+         return 1;
+     }
++    /* patch 005: the split layout is the one payload's (cave.inc places the two pieces); this diagnostic writes one
++     * contiguous blob at the usual cave, so refuse instead of overwriting the split places. */
++    {
++        struct stat st;
++        if (stat(REG_SPLIT_MARKER, &st) == 0) {
++            out("ABORT: " REG_SPLIT_MARKER " is set; m2r does not know the split layout (it is the one payload's). "
++                "Remove the marker or use the one payload.\nm2r: done\n");
++            return 1;
++        }
++    }
+     static uint8_t blob[VA_CAVE_END - VA_CAVE];
+     if (reghook_blob_len > sizeof(blob)) {
+         out("ABORT: blob too big\nm2r: done\n");
+diff --git a/native/m2r/reghook_split.h b/native/m2r/reghook_split.h
+new file mode 100644
+index 0000000..817c720
+--- /dev/null
++++ b/native/m2r/reghook_split.h
+@@ -0,0 +1,46 @@
++/* reghook_split.h - the reghook blob in two pieces (experimental patch 005, 2026-12-10).
++ *
++ * The blob built by reghook.ld is reg_entry at 0x0 (0xA84 bytes) followed by hook2 at 0xC80 (0x2A5 bytes);
++ * the 0x1FC bytes between them are only padding that fixes hook2's offset. The pieces do not call each other:
++ * the game reaches reg_entry through its RegisterBuffers2 GOT slot, and reg_entry reaches hook2 by writing
++ * s->hook2_addr into the second allocator's GOT2 slot. Build.sh checks that the blob has no relocations and no
++ * RIP-relative access, so each piece can be copied on its own and written to its own free stretch of the
++ * game's code padding. That is what the opt-in switch /data/ps5-fg-split-reghook uses when the full blob no
++ * longer fits beside other mods. Without the switch the one payload keeps the single-piece layout, byte for
++ * byte as before.
++ *
++ * The two REG_PLACEHOLDER immediates (at 0x16 in reg_entry and 0xC9F in hook2) are the address of
++ * struct reg_shared, not of the blob: reghook.c's sp() reads it. Both pieces get the same data address; what
++ * differs is the address each piece is written to, and s->hook2_addr holds the second one.
++ */
++#pragma once
++#include <stdint.h>
++#include <string.h>
++
++#include "reg_shared.h"
++
++#define REG_SPLIT_MARKER "/data/ps5-fg-split-reghook"
++
++#define REG_ENTRY_OFF 0x0u
++#define REG_ENTRY_LEN 0xA84u
++#define REG_HOOK2_LEN 0x2A5u
++
++/* Copy one piece of the blob to dst, patching every REG_PLACEHOLDER in it with `data`.
++ * Returns how many placeholders it patched, or -1 if [off, off + len) is outside the blob. */
++static inline int reghook_split_copy(uint8_t *dst, const uint8_t *blob, unsigned blob_len, unsigned off, unsigned len,
++                                     uint64_t data) {
++    if (!dst || !blob || off > blob_len || len > blob_len - off)
++        return -1;
++    memcpy(dst, blob + off, len);
++    int n = 0;
++    for (unsigned i = 0; i + 8 <= len; i++) {
++        uint64_t v;
++        memcpy(&v, dst + i, 8);
++        if (v == REG_PLACEHOLDER) {
++            const uint64_t d = data;
++            memcpy(dst + i, &d, 8);
++            n++;
++        }
++    }
++    return n;
++}
+diff --git a/native/m2r/tests/hook_fw_test.c b/native/m2r/tests/hook_fw_test.c
+index 25dfb82..9ea0d50 100644
+--- a/native/m2r/tests/hook_fw_test.c
++++ b/native/m2r/tests/hook_fw_test.c
+@@ -19,6 +19,8 @@
+ #include <sys/mman.h>
+ 
+ #include "../reg_shared.h"
++#include "../reghook_blob.h"
++#include "../reghook_split.h"
+ #include "../fw_profiles.h"
+ 
+ /* both reghook builds read their struct from here (the test's sp()) */
+@@ -364,6 +366,33 @@ int main(void) {
+         printf("  new: the game registers its own 2 buffers, ours are not appended, no further allocation\n");
+     }
+ 
++    printf("8. patch 005: the blob splits into reg_entry and hook2\n");
++    {
++        CHECK(reghook_blob_len == REG_HOOK2_OFF + REG_HOOK2_LEN, "blob %u bytes, split layout expects %u",
++              reghook_blob_len, (unsigned)(REG_HOOK2_OFF + REG_HOOK2_LEN));
++        CHECK(REG_ENTRY_LEN <= REG_HOOK2_OFF, "reg_entry %u bytes, hook2 starts at %#x", (unsigned)REG_ENTRY_LEN,
++              (unsigned)REG_HOOK2_OFF);
++        static uint8_t entry[REG_ENTRY_LEN], hook2[REG_HOOK2_LEN];
++        const uint64_t data = UINT64_C(0x1122334455667788);
++        const int ne = reghook_split_copy(entry, reghook_blob, reghook_blob_len, REG_ENTRY_OFF, REG_ENTRY_LEN, data);
++        const int nh = reghook_split_copy(hook2, reghook_blob, reghook_blob_len, REG_HOOK2_OFF, REG_HOOK2_LEN, data);
++        CHECK(ne == 1 && nh == 1, "split: one placeholder in each piece (%d, %d)", ne, nh);
++        uint64_t v = 0;
++        memcpy(&v, entry + 0x16, 8);
++        CHECK(v == data, "split: reg_entry's placeholder patched (%#lx)", (unsigned long)v);
++        memcpy(&v, hook2 + (0xC9F - REG_HOOK2_OFF), 8);
++        CHECK(v == data, "split: hook2's placeholder patched (%#lx)", (unsigned long)v);
++        CHECK(memcmp(entry + 0x1e, reghook_blob + 0x1e, REG_ENTRY_LEN - 0x1e) == 0,
++              "split: reg_entry's other bytes are the blob's");
++        CHECK(memcmp(hook2 + 0x27, reghook_blob + 0xC9F + 8, REG_HOOK2_LEN - 0x27) == 0,
++              "split: hook2's other bytes are the blob's");
++        CHECK(hook2[0] == reghook_blob[REG_HOOK2_OFF], "split: hook2 starts at its blob offset");
++        CHECK(reghook_split_copy(entry, reghook_blob, reghook_blob_len, reghook_blob_len - 4, 8, data) == -1,
++              "split: a range past the blob is refused");
++        printf("  entry %u B at 0x0, hook2 %u B at %#x, one shared-struct placeholder each\n", (unsigned)REG_ENTRY_LEN,
++               (unsigned)REG_HOOK2_LEN, (unsigned)REG_HOOK2_OFF);
++    }
++
+     printf(fails ? "\nFAILED: %d check(s)\n" : "\nall checks passed\n", fails);
+     return fails != 0;
+ }
+diff --git a/native/one/cave.inc b/native/one/cave.inc
+index fcb93a6..5c98cf2 100644
+--- a/native/one/cave.inc
++++ b/native/one/cave.inc
+@@ -1,19 +1,26 @@
+ /* cave.inc (included by ps5fg.c after patches.inc) - where frame generation's code goes in the game's text padding at
+  * this launch (v0.6, 2026-12-01; the rules are cave_layout.h's). Three pieces: m2inj's reghook blob (usually 0x8f6a000),
+- * m3b3c's threadblob (usually 0x8f6b000) and the two world-wait counting stubs (usually 0x8f6af80). Decided once a
+- * game process, when m2inj is about to hook it - after the built-in and the players' XML patches are written - so our
++ * m3b3c's threadblob (usually 0x8f6b000) and the two world-wait counting stubs (usually 0x8f6af80). With the
++ * /data/ps5-fg-split-reghook test switch (patch 005) the launch hook is a fourth piece: its second-allocator hook
++ * (hook2) goes in its own free stretch, so the reghook still fits when the full 3.877-byte blob does not. Decided once
++ * a game process, when m2inj is about to hook it - after the built-in and the players' XML patches are written - so our
+  * code goes around everything already there. Before v0.6 any byte in 0x8f6a000..0x8f6c000 made frame generation
+  * refuse ("code cave NOT EMPTY"): game packages with VI-Patch fixes baked in (Blossy's 13.60 Pro: the Weather fix at
+  * 0x8f6a400) could not use it at all. */
+ #include "cave_layout.h"
++#include "reghook_split.h"
+ 
+ unsigned one_reghook_len(void);    /* part_m2inj.c */
++unsigned one_reghook_entry_len(void);
++unsigned one_reghook_hook2_len(void);
+ unsigned one_threadblob_len(void); /* part_m3b3c.c */
+ #define CL_STUBS_LEN (VA_STUB_PSSR - VA_STUB + STUB_LEN) /* both stubs, one after the other */
+ 
+ static int g_cl_pid = -1, g_cl_ok = 0;
+ static uint8_t g_cl_pad = 0; /* the padding byte of this game process (cl_pad_byte) */
+-static struct cl_piece g_cl[3];
++static struct cl_piece g_cl[4];
++static int g_cl_n = 3;      /* pieces in g_cl: 3, or 4 with the opt-in split */
++static int g_cl_split = 0;  /* /data/ps5-fg-split-reghook: the launch hook goes in two pieces */
+ /* the Graphics settings tab's code (gfxtab.inc, V0.10 TEST 5V): a fourth piece, wanted only with its switch. It is
+  * placed after ours and around them, so where ours go never depends on it; no room for it = no tab (g_gt_va 0). Its
+  * usual place is clear of our pieces' usual places, of the built-in patches' code and of every VI-Patch piece.
+@@ -65,9 +72,21 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+             out("code area: TEST /data/ps5-fg-test-cavemove - the launch hook's usual place counts as taken\n");
+         }
+     }
+-    g_cl[0] = (struct cl_piece){"the launch hook (m2inj)", 0x8f6a000u, one_reghook_len(), 0};
++    /* test switch /data/ps5-fg-split-reghook (patch 005): the launch hook is written as its two blob pieces, reg_entry
++     * and hook2, each in its own free stretch. hook2 goes last in the list so a clean game keeps the module loader in
++     * its usual place; around other mods hook2 takes the first free stretch instead. */
++    {
++        struct stat st;
++        g_cl_split = stat(REG_SPLIT_MARKER, &st) == 0;
++        if (g_cl_split)
++            out("code area: TEST " REG_SPLIT_MARKER " - the launch hook goes in two pieces\n");
++    }
++    g_cl[0] = (struct cl_piece){g_cl_split ? "the launch hook (m2inj, entry)" : "the launch hook (m2inj)", 0x8f6a000u,
++                                g_cl_split ? one_reghook_entry_len() : one_reghook_len(), 0};
+     g_cl[1] = (struct cl_piece){"the module loader (m3b3c)", 0x8f6b000u, one_threadblob_len(), 0};
+     g_cl[2] = (struct cl_piece){"the world-wait counters", VA_STUB, CL_STUBS_LEN, 0};
++    g_cl[3] = (struct cl_piece){"second-allocator hook (m2inj)", 0x8f6b000u, one_reghook_hook2_len(), 0};
++    g_cl_n = g_cl_split ? 4 : 3;
+     /* what already uses the padding: the used runs as fwprobe reports them, named when they are a known VI-Patch piece */
+     uint32_t used = 0;
+     for (uint32_t i = 0; i < sizeof(area); i++)
+@@ -92,14 +111,14 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+         out("code area: the list of ranges to keep clear is full (%d) - any more are not "
+             "(only bytes already there count)\n",
+             CL_MAX_EXTRA);
+-    int bad = cl_place(area, pad, extra, ne + np, g_cl, 3);
++    int bad = cl_place(area, pad, extra, ne + np, g_cl, g_cl_n);
+     int psp_clear = np > 0; /* 1: clear of every line; 0 and non: clear of the switched-on ones */
+     if (bad >= 0 && np) {
+         psp_clear = 0;
+         for (int i = 0; i < non; i++)
+             extra[ne + i].va = ova[i], extra[ne + i].len = olen[i];
+-        bad = cl_place(area, pad, extra, ne + non, g_cl, 3);
+-        if (bad >= 0 && non && cl_place(area, pad, extra, ne, g_cl, 3) < 0) {
++        bad = cl_place(area, pad, extra, ne + non, g_cl, g_cl_n);
++        if (bad >= 0 && non && cl_place(area, pad, extra, ne, g_cl, g_cl_n) < 0) {
+             /* only the switched-on entries are in the way: refuse - nothing is written, the game plays without frame
+              * generation (before #2's fix our code went under them) */
+             static char names[512];
+@@ -135,7 +154,7 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+         g_cl_ok = 0;
+         return 0;
+     }
+-    for (int k = 0; k < 3; k++)
++    for (int k = 0; k < g_cl_n; k++)
+         if (g_cl[k].va != g_cl[k].pref || used)
+             out("code area: %s at %#x..%#x%s\n", g_cl[k].name, g_cl[k].va, g_cl[k].va + g_cl[k].len,
+                 g_cl[k].va == g_cl[k].pref ? " (its usual place)" : " (moved: its usual place is taken)");
+@@ -144,14 +163,18 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+     {
+         const int n2 = ne + (psp_clear ? np : non); /* the switched-on lines stay clear for these too (#2) */
+         struct cl_piece gt = {"the Graphics settings tab", GT_PREF, GT_LEN, 0};
+-        if (n2 + 3 <= CL_MAX_EXTRA && cl_place_one_more(area, pad, extra, n2, g_cl, 3, &gt))
++        if (n2 + g_cl_n <= CL_MAX_EXTRA && cl_place_one_more(area, pad, extra, n2, g_cl, g_cl_n, &gt))
+             g_gt_va = gt.va;
+     }
+     g_gpb_va = 0;
+     {
+         const int n2 = ne + (psp_clear ? np : non); /* the switched-on lines stay clear for these too (#2) */
+-        const struct cl_piece placed[4] = {g_cl[0], g_cl[1], g_cl[2], {"the Graphics settings tab", g_gt_va, GT_LEN, g_gt_va}};
+-        const int npl = g_gt_va ? 4 : 3;
++        struct cl_piece placed[6];
++        int npl = 0;
++        for (int k = 0; k < g_cl_n; k++)
++            placed[npl++] = g_cl[k];
++        if (g_gt_va)
++            placed[npl++] = (struct cl_piece){"the Graphics settings tab", g_gt_va, GT_LEN, g_gt_va};
+         struct cl_piece gp = {"the graphics settings probe", GPB_PREF, GPB_LEN, 0};
+         if (n2 + npl <= CL_MAX_EXTRA && cl_place_one_more(area, pad, extra, n2, placed, npl, &gp))
+             g_gpb_va = gp.va;
+@@ -159,8 +182,10 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+     g_ss_va = 0;
+     {
+         int n2 = ne + (psp_clear ? np : non); /* the switched-on lines stay clear for these too (#2) */
+-        struct cl_piece placed[5] = {g_cl[0], g_cl[1], g_cl[2]};
+-        int npl = 3;
++        struct cl_piece placed[8];
++        int npl = 0;
++        for (int k = 0; k < g_cl_n; k++)
++            placed[npl++] = g_cl[k];
+         if (g_gt_va && gt_wanted())
+             placed[npl++] = (struct cl_piece){"the Graphics settings tab", g_gt_va, GT_LEN, g_gt_va};
+         if (g_gpb_va && gpb_wanted())
+@@ -184,8 +209,10 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
+     {
+         int64_t mib = 0;
+         if (g_ss_va && ss_keyx_wanted(gp_model(&mib))) {
+-            struct cl_piece placed[6] = {g_cl[0], g_cl[1], g_cl[2]};
+-            int npl = 3;
++            struct cl_piece placed[8];
++            int npl = 0;
++            for (int k = 0; k < g_cl_n; k++)
++                placed[npl++] = g_cl[k];
+             if (g_gt_va && gt_wanted())
+                 placed[npl++] = (struct cl_piece){"the Graphics settings tab", g_gt_va, GT_LEN, g_gt_va};
+             if (g_gpb_va && gpb_wanted())
+@@ -213,6 +240,14 @@ uintptr_t one_cave_reghook(int pid, uintptr_t base);
+ uintptr_t one_cave_reghook(int pid, uintptr_t base) {
+     return one_cave_compute((pid_t)pid, base) ? base + g_cl[0].va : 0;
+ }
++/* patch 005: hook2's place, 0 = the split switch is off (the single-piece layout) or no room for it (one_cave_compute
++ * already logged which piece has none and refused, so m2inj never writes) */
++uintptr_t one_cave_hook2(int pid, uintptr_t base);
++uintptr_t one_cave_hook2(int pid, uintptr_t base) {
++    if (!one_cave_compute((pid_t)pid, base) || !g_cl_split)
++        return 0;
++    return base + g_cl[3].va;
++}
+ uintptr_t one_cave_thread(int pid, uintptr_t base);
+ uintptr_t one_cave_thread(int pid, uintptr_t base) {
+     if (!one_cave_compute((pid_t)pid, base))
+diff --git a/native/one/part_m2inj.c b/native/one/part_m2inj.c
+index 9a41e1c..94de966 100644
+--- a/native/one/part_m2inj.c
++++ b/native/one/part_m2inj.c
+@@ -5,10 +5,16 @@
+ #define M2INJ_LOG one_log_line       /* ps5fg.c: m2inj's lines in the loader log too (players read that file) */
+ #define M2INJ_CAVE one_cave_reghook  /* ps5fg.c (cave.inc): the reghook blob's place, around other mods (v0.6) */
+ uintptr_t one_cave_reghook(int pid, uintptr_t base);
++#define M2INJ_HOOK2 one_cave_hook2  /* cave.inc (patch 005): hook2's own place when the split switch is set */
++uintptr_t one_cave_hook2(int pid, uintptr_t base);
+ #define main m2inj_main
+ int m2inj_main(void);
+ #include "m2inj.c"
+ #undef main
+-/* the blob's size, for cave.inc's layout (ps5fg.c cannot include reghook_blob.h: one copy of the blob) */
++/* the blob's sizes, for cave.inc's layout (ps5fg.c cannot include reghook_blob.h: one copy of the blob) */
+ unsigned one_reghook_len(void);
+ unsigned one_reghook_len(void) { return reghook_blob_len; }
++unsigned one_reghook_entry_len(void);
++unsigned one_reghook_entry_len(void) { return REG_ENTRY_LEN; }
++unsigned one_reghook_hook2_len(void);
++unsigned one_reghook_hook2_len(void) { return REG_HOOK2_LEN; }
+diff --git a/native/one/tests/cave_layout_test.c b/native/one/tests/cave_layout_test.c
+index 73259ec..dac4663 100644
+--- a/native/one/tests/cave_layout_test.c
++++ b/native/one/tests/cave_layout_test.c
+@@ -7,6 +7,7 @@
+ #include "../cave_layout.h"
+ #include "../seriess_build.h" /* SS_PREF, SS_LEN */
+ #include "../ssk_build.h"     /* F4z3: SSK_PREF, SSK_LEN */
++#include "../../m2r/reghook_split.h" /* patch 005: REG_ENTRY_LEN, REG_HOOK2_LEN */
+ 
+ static int g_fail;
+ #define CHECK(c, ...)                                                                                                   \
+@@ -276,6 +277,63 @@ int main(void) {
+         }
+     }
+ 
++    /* 9. patch 005: the launch hook split in two pieces (reghook_split.h). reg_entry (0xA84) and hook2 (0x2A5) are
++     * the blob's two real pieces; the 0x1FC between them is only the padding that fixes hook2's offset. The test
++     * switch /data/ps5-fg-split-reghook is the opt-in; the default (three pieces) is the tests above. */
++    {
++        struct cl_piece sp[4] = {
++            {"reg_entry", 0x8f6a000u, REG_ENTRY_LEN, 0},
++            {"threadblob", 0x8f6b000u, THREAD_LEN, 0},
++            {"stubs", 0x8f6af80u, STUBS_LEN, 0},
++            {"hook2", 0x8f6b000u, REG_HOOK2_LEN, 0},
++        };
++        /* a clean game: reg_entry and the module loader keep their usual places; hook2 takes the first free stretch */
++        memset(area, 0, sizeof(area));
++        CHECK(cl_place(area, 0, extra, 0, sp, 4) < 0, "split: a clean game, all four placed");
++        CHECK(sp[0].va == 0x8f6a000u && sp[1].va == 0x8f6b000u && sp[2].va == 0x8f6af80u && sp[3].va == 0x8f69300u,
++              "split: clean places %#x %#x %#x %#x", sp[0].va, sp[1].va, sp[2].va, sp[3].va);
++
++        /* profile A: Spinelli's 2,749 B VI-Patch minimum + ViceTuner's 560 B block. reg_entry fits the aligned hole at
++         * 0x8f6a040; the loader moves above ViceTuner; hook2 takes 0x8f6b000, before ViceTuner's margin. */
++        static const struct cl_range min249[] = {
++            {0x8f692e0u, 0x41au}, {0x8f69700u, 0xe9u}, {0x8f69b80u, 0x467u},
++            {0x8f6ab60u, 0x3bu},  {0x8f6aba0u, 0x1au}, {0x8f6ac00u, 0x11eu},
++        };
++        static const struct cl_range vice[] = {{0x8f6b400u, 0x230u}};
++        struct cl_range e[16];
++        int ne = (int)(sizeof(min249) / sizeof(min249[0]));
++        memcpy(e, min249, sizeof(min249));
++        memcpy(e + ne, vice, sizeof(vice));
++        ne += (int)(sizeof(vice) / sizeof(vice[0]));
++        memset(area, 0, sizeof(area));
++        CHECK(cl_place(area, 0, e, ne, sp, 4) < 0, "split: profile A, all four placed");
++        CHECK(sp[0].va == 0x8f6a040u && sp[1].va == 0x8f6b680u && sp[2].va == 0x8f6af80u && sp[3].va == 0x8f6b000u,
++              "split: profile A places %#x %#x %#x %#x", sp[0].va, sp[1].va, sp[2].va, sp[3].va);
++        for (int k = 0; k < 4; k++) {
++            CHECK(sp[k].va >= CL_LO && sp[k].va + sp[k].len <= CL_HI, "split: %s inside the padding", sp[k].name);
++            for (int q = 0; q < k; q++)
++                CHECK(!overlaps(sp[k].va, sp[k].len, sp[q].va, sp[q].len), "split: %s and %s do not overlap",
++                      sp[k].name, sp[q].name);
++            for (int x = 0; x < ne; x++)
++                CHECK(!overlaps(sp[k].va, sp[k].len, e[x].va - CL_MARGIN, e[x].len + 2 * CL_MARGIN),
++                      "split: %s clear of %#x", sp[k].name, e[x].va);
++        }
++
++        /* no room for hook2: block the two remaining stretches that could take its 677 bytes (0x8f69809..0x8f69b60
++         * and 0x8f6afb5..0x8f6b3e0). reg_entry, the loader and the stubs still fit, so the failure must name hook2. */
++        e[ne++] = (struct cl_range){0x8f69829u, 0x317u};
++        e[ne++] = (struct cl_range){0x8f6afd5u, 0x3ebu};
++        const int bad = cl_place(area, 0, e, ne, sp, 4);
++        CHECK(bad == 3 && sp[0].va && sp[1].va && sp[2].va && sp[3].va == 0,
++              "split: no room for hook2 -> refused at piece 3 (bad %d, places %#x %#x %#x)", bad, sp[0].va, sp[1].va,
++              sp[2].va);
++
++        /* a full area: not even reg_entry has a place (the one payload refuses before writing anything) */
++        memset(area, 0x77, sizeof(area));
++        fill(CL_LO, 64, 0);
++        CHECK(cl_place(area, 0, extra, 0, sp, 4) == 0, "split: full area -> no room for reg_entry");
++    }
++
+     printf("%s (%d failures)\n", g_fail ? "FAIL" : "PASS", g_fail);
+     return g_fail ? 1 : 0;
+ }
+diff --git a/native/one/tests/cave_psp_test.c b/native/one/tests/cave_psp_test.c
+index dc9c92e..055a0bd 100644
+--- a/native/one/tests/cave_psp_test.c
++++ b/native/one/tests/cave_psp_test.c
+@@ -19,6 +19,8 @@
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
++#include "reghook_split.h" /* patch 005: the split sizes cave.inc asks for */
++
+ /* what ps5fg.c gives user_patches.inc and cave.inc */
+ #define TITLE_ID "PPSA38500"
+ #define VA_EBOOT_END 0xe7c8000u
+@@ -57,6 +59,14 @@ unsigned one_reghook_len(void);
+ unsigned one_reghook_len(void) {
+     return 3877u;
+ }
++unsigned one_reghook_entry_len(void);
++unsigned one_reghook_entry_len(void) {
++    return REG_ENTRY_LEN;
++}
++unsigned one_reghook_hook2_len(void);
++unsigned one_reghook_hook2_len(void) {
++    return REG_HOOK2_LEN;
++}
+ unsigned one_threadblob_len(void);
+ unsigned one_threadblob_len(void) {
+     return 2068u;
+diff --git a/native/one/tests/run_cave_psp_test.sh b/native/one/tests/run_cave_psp_test.sh
+index 34b3daf..5a6bafa 100644
+--- a/native/one/tests/run_cave_psp_test.sh
++++ b/native/one/tests/run_cave_psp_test.sh
+@@ -3,8 +3,9 @@
+ #   bash native/one/tests/run_cave_psp_test.sh
+ set -euo pipefail
+ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++M2R="$(cd "$HERE/../../m2r" && pwd)"
+ CC=${CC:-cc}
+ B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
+-"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -o "$B/cave_psp_test" \
++"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -I"$M2R" -o "$B/cave_psp_test" \
+   "$HERE/cave_psp_test.c"
+ "$B/cave_psp_test"

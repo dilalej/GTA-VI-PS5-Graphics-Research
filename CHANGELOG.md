@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## v0.1.9 - 10 December 2026
+
+- Added `experimental-patches/005-split-reghook.patch` (SHA-256 `9f65ff72…0d7313`): opt-in split of the 3,877 B launch hook into 2,692 B + 677 B, which lets a minimal VI-Patch set and ViceTuner share the padding. Without the marker the layout is byte-for-byte the old one; if the second piece has no room, the game check refuses before writing.
+- Validation: `git apply --check` on `6072cb8`, cave layout and PSP tests PASS, the firmware test's new section 8 passes, and the placement probe reproduces reg_entry `0x8F6A040`, hook2 `0x8F6B000`, threadblob `0x8F6B680`.
+- Not loaded on a console. The four touched translation units compile with the PS5 toolchain and `-Werror`; the full payload link needs assets this machine does not have.
+
 ## v0.1.8 - 10 December 2026
 
 - Added `tools/analyze_session.py` and its 11 synthetic tests: ABBA matching, FPS and cost deltas with sample SD, missing lines, broken order, double variable, mode change, invalid SKIP cells, and the jitter bins with the cadence control. Standard library only.

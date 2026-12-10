@@ -64,7 +64,7 @@ ViceTuner with frame generation off reserves 560 B of eboot hooks (`src/offsets.
 
 The register hook is not a single indivisible block. Rebuilding it from source with the project's flags gives 3,877 B in two symbols: `reg_entry` (2,692 B at offset 0), 508 B of alignment padding, and `hook2` (677 B at offset `0xC80`). The rebuild is byte-identical to the checked-in blob (SHA-256 `550932d6…e7760`), the object has no relocations, and the disassembly has no RIP-relative operand. `hook2` is reached through an address the loader publishes, not through a fixed jump.
 
-So two 2,700 B pieces replace one 3,877 B request, and the combination fits without new calls, jumps or executable pages. This is a host placement result; the patch that writes the two pieces has not run on a console.
+So two 2,700 B pieces replace one 3,877 B request, and the combination fits without new calls, jumps or executable pages. [`experimental-patches/005-split-reghook.patch`](../experimental-patches/005-split-reghook.patch) writes the two pieces behind a marker, and both pieces are watched until the game's first registration call. It compiles and passes the host tests; it has not run on a console.
 
 ## What we have not tested
 
