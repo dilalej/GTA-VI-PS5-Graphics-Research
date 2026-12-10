@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## v0.1.6 - 10 December 2026
+
+- Corrected the 1440p frame budget in `reports/03-performance-budget.md`: the published 22.9 ms for SOLIZ left out the TAA pass that still runs. Light scene 24.4 ms, continuous scene 25.7 ms against a 25.0 ms budget, so 40 fps at 1440p is a light-scene cap, not a sustained rate. TAA at 1440p stays at 23.5 ms and fits.
+- The 38.9 fps continuous median was already in the README and the PDF (page 7); no figure in the PDF is affected, so it is unchanged.
+- Tag `v0.1.6`.
+
 ## v0.1.5 - 10 December 2026
 
 - `COMPATIBILITY.md` now carries what the project's own placer does with each combination, run on the host: a clean game and a clean game plus ViceTuner fit; minimal VI-Patch fits alone; minimal VI-Patch plus ViceTuner is refused because the largest gap is 2,937 B for a 3,877 B hook; a full VI-Patch set never fits.

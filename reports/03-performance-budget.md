@@ -54,7 +54,7 @@
 
 [Measured] "40 LOCK 120HZ" is a 40 fps ceiling and a 120 Hz output, not frame generation. At 29–33 fps the output repeats frames; it does not show 120 unique frames per second.
 
-[Estimate] At 1440p, TAA totals about 22.3 ms, SOLIZ 22.9 ms, and full FSR4 26.3 ms. The first two fit under 25.0 ms in this scene; the full model does not.
+[Estimate] At 1440p the totals depend on the scene, and the earlier 22.9 ms for SOLIZ left out the TAA pass that still runs. Light scene: TAA 22.3 ms, SOLIZ 24.4 ms, full FSR4 26.3 ms. Continuous scene, derived from the measured 38.9 fps median for SOLIZ: base 22.0 ms, TAA 23.5 ms, SOLIZ 25.7 ms, full FSR4 27.6 ms. Only TAA stays under 25.0 ms in both; SOLIZ fits in the light scene and misses 40 fps by 0.65 ms in the continuous one.
 
 ## 4. The 40 FPS correction
 
@@ -64,7 +64,7 @@
 
 [Measured] The FSR4 experiment's 40/40/38/29/33/40 figures are seven HUD samples from short clips, not a continuous benchmark.
 
-[Estimate] A stable 40 fps needs the whole frame under 25.0 ms in the heaviest scene. At 4K, TAA alone is 25.9 ms; at 1440p, only 2.1–2.7 ms remain before frame generation or quality changes.
+[Estimate] A stable 40 fps needs the whole frame under 25.0 ms in the heaviest scene. At 4K, TAA alone is 25.9 ms; at 1440p in the continuous scene, TAA leaves 1.5 ms and SOLIZ leaves none, which is why 40 reads as a light-scene cap.
 
 [Measured] ViceTuner documents the PS5 VRR range as 48–120 Hz. 40 fps is below it, so it needs LFC or frame generation to 80/120 output.
 
@@ -72,18 +72,18 @@
 
 Table values are [Estimate]. "Fits" compares them with 25.0 ms for 40 fps and 33.3 ms for 30→60.
 
-| Target | 1440p output | 2160p output |
-|---|---|---|
-| 40 fps, TAA | 22.3 ms, fits [Estimate] | 25.9 ms, over [Estimate] |
-| 40 fps, SOLIZ | 22.9 ms, fits [Estimate] | 30.3 ms, over [Estimate] |
-| 40 fps, full FSR4 | 26.3 ms, over [Estimate] | 34.5 ms, over [Estimate] |
-| 30→60, TAA + FG | 24.2–24.7 ms, fits [Estimate] | 27.8–28.3 ms, fits [Estimate] |
+| Target | 1440p, light scene | 1440p, continuous scene | 2160p output |
+|---|---|---|---|
+| 40 fps, TAA | 22.3 ms, fits [Estimate] | 23.5 ms, fits [Estimate] | 25.9 ms, over [Estimate] |
+| 40 fps, SOLIZ | 24.4 ms, fits [Estimate] | 25.7 ms, over by 0.65 ms [Estimate] | 30.3 ms, over [Estimate] |
+| 40 fps, full FSR4 | 26.3 ms, over [Estimate] | 27.6 ms, over [Estimate] | 34.5 ms, over [Estimate] |
+| 30→60, TAA + FG | 24.2–24.7 ms, fits [Estimate] | - | 27.8–28.3 ms, fits [Estimate] |
 
 [Estimate] The stable 4K combination is 30→60 with TAA and the reported 1.9–2.4 ms frame-generation block: 25.9 + 1.9–2.4 = 27.8–28.3 ms, leaving 5.0–5.5 ms under 33.3 ms. This assumes the base frame stays near 26 ms; if the game fills 33.3 ms with quality or dynamic resolution, the margin disappears.
 
 [Estimate] At 4K, 30→60 with SOLIZ is marginal: 32.2–32.7 ms, only 0.6–1.1 ms of margin. Full FSR4 does not fit: 36.4–36.9 ms.
 
-[Estimate] For 40 fps, only 1440p with TAA or SOLIZ fits in the measured scene. Full FSR4 at 1440p is over budget, and 4K does not fit with any FSR4 model. If 40 fps is mandatory, use 1440p with TAA or SOLIZ and LFC, or TAA with frame generation to 80 at the edge; 40→120 has no measured margin.
+[Estimate] For 40 fps, only 1440p with TAA fits in both scenes. SOLIZ fits in the light scene and misses the continuous one by 0.65 ms, which reads as "40 cap in a light scene", not a sustained 40. Full FSR4 at 1440p is over budget and 4K does not fit with any FSR4 model. LFC improves pacing but does not create the missing 0.65 ms; 40→120 has no measured margin either.
 
 ## 6. Limits
 
