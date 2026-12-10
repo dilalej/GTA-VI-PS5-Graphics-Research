@@ -42,8 +42,22 @@ ViceTuner v1.32, as recorded by VI-Patch itself (`src/caves.map:55`): a 5,176 B 
 
 - **The frame generation thread blob and VI-Patch Freecam start on the same byte** (`0x8F6B000`). With fixed addresses they cannot both be active; whichever writes second either fails its zero check or overwrites the first.
 - **ViceTuner's 5,176 B block covers the thread blob and most VI-Patch pieces.** This is exclusivity, not ordering: no load sequence makes them fit.
-- **The register hook blob (3,877 B) and the thread blob (2,068 B) are separate, large requests.** Free space measured in total bytes is not enough; each needs one contiguous stretch. A full VI-Patch set leaves no 3,877 B gap, while a small subset can.
+- **The register hook blob (3,877 B) and the thread blob (2,068 B) are separate, large requests.** Free space measured in total bytes is not enough; each needs one contiguous stretch. A full VI-Patch set leaves no 3,877 B gap. A minimal subset does, but only while ViceTuner is not also reserving its 560 B: with both, the largest remaining gap is 2,937 B and the hook is refused.
 - **Since `cave_layout.h` v0.6 (1 December 2026) the loader moves each piece to the first free stretch**, keeps a known-mod table and refuses when nothing fits. Builds before v0.6 write at fixed addresses and only check that the bytes are zero, so a cave that another payload touched after that check is a crash during play, not at load. The build this study measured, `3e20749`, already has v0.6; `553c5ea` adds that only the PS Patch System lines switched on at this launch are kept clear, with a retry. That failure mode is what [`experimental-patches/001-cave-keep-clear-vicetuner.patch`](../experimental-patches/001-cave-keep-clear-vicetuner.patch) reserves room for.
+
+## What the placer does with each combination
+
+Ran on the host with the project's own placer logic (`cave_layout.h`, margins and 64-byte alignment included) and the published ranges. **Not a console test.**
+
+| Combination | Register hook, 3,877 B | Thread blob, 2,068 B | Result |
+|---|---|---|---|
+| Clean game | `0x8F6A000` | `0x8F6B000` | Fits |
+| Clean + ViceTuner, 560 B | `0x8F6A000` | `0x8F69300` | Fits |
+| Minimal VI-Patch, 2,749 B | `0x8F6AD40` | `0x8F6A040` | Fits |
+| Minimal VI-Patch + ViceTuner | No 3,877 B gap (largest is 2,937 B) | Would fit | **Refused** |
+| Full VI-Patch, with or without ViceTuner | No gap | No gap | **Refused** |
+
+ViceTuner with frame generation off reserves 560 B of eboot hooks (`src/offsets.h:3-15`); its larger block is a fallback that prefers private module tails. That is why the second row fits and the fourth does not.
 
 ## What we have not tested
 

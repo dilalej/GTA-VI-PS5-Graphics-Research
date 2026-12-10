@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## v0.1.5 - 10 December 2026
+
+- `COMPATIBILITY.md` now carries what the project's own placer does with each combination, run on the host: a clean game and a clean game plus ViceTuner fit; minimal VI-Patch fits alone; minimal VI-Patch plus ViceTuner is refused because the largest gap is 2,937 B for a 3,877 B hook; a full VI-Patch set never fits.
+- Corrected our own earlier statement that "a small subset can": it can, but not alongside ViceTuner.
+- No console test, no measurement changed, no PDF changed.
+
 ## v0.1.4 - 10 December 2026
 
 Corrections from an independent review of v0.1.3, all of them ours.
