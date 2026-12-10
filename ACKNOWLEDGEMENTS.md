@@ -53,8 +53,9 @@ registered trademarks of Take-Two Interactive Software, Inc. The screenshots,
 crops and video frames in this repository are game imagery. They remain the
 property of their respective owners and are included for research, criticism
 and commentary. They are not licensed under CC BY 4.0 or MIT. No game files,
-assets or full-length gameplay are distributed. This project is not affiliated
-with or endorsed by Rockstar Games or Take-Two Interactive.
+assets or full game sessions are distributed: the release holds six captured
+clips of 30-37 s each. This project is not affiliated with or endorsed by
+Rockstar Games or Take-Two Interactive.
 
 ### Sony Interactive Entertainment
 
@@ -71,6 +72,6 @@ Where the v1 and v2 differ, v2 and the audit take precedence.
 ## What we deliberately do not ship
 
 Payload binaries, model weights, third-party code, third-party XML, the raw
-device log, and full-length gameplay. If you want to reproduce the measurement,
-you need the same public build and the same scene; the tools here will do the
-arithmetic on your captures.
+device log, and full game sessions (the six clips are 30-37 s captures). If
+you want to reproduce the measurement, you need the same public build and the
+same scene; the tools here will do the arithmetic on your captures.

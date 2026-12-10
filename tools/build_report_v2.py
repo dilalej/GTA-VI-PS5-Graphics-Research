@@ -12,7 +12,11 @@ if not (root/'urban-metrics.json').exists():
     raise SystemExit(f'urban-metrics.json not found in {root}. Pass --data or see README (capture-data layout).')
 os.chdir(root)
 out=Path(args.out).resolve() if args.out else root/'publication-v2';out.mkdir(parents=True,exist_ok=True)
-urban=json.load(open('urban-metrics.json')); motion=json.load(open('videos/motion-metrics.json')); manifest=json.load(open('VIDEO-MANIFEST.json'))
+mp=Path('videos/motion-metrics.json')
+if not mp.exists(): mp=Path('motion-metrics.json')
+if not mp.exists():
+    raise SystemExit('motion-metrics.json not found in videos/. Run tools/analyze_motion.py first or see README (capture-data layout).')
+urban=json.load(open('urban-metrics.json')); motion=json.load(open(mp)); manifest=json.load(open('VIDEO-MANIFEST.json'))
 names=['TAA 1440p','SOLIZ 1440p','FSR4 1440p','FSR4 4K','SOLIZ 4K','TAA 4K']
 fps=[[40,40,40,40,40,40,40],[40,40,40,41,39,39,38],[38,38,37,39,39,36,36],[29,30,30,28,29,28,29],[34,35,35,32,33,33,33],[40,40,40,39,41,38,37]]
 med=[int(np.median(v)) for v in fps]
@@ -63,9 +67,11 @@ def sec(p,y,t):txt(p,34,y,t,14,teal,True);return y+22
 def box(p,x,y,w,h,top,body):
  p.draw_rect(fitz.Rect(x,y,x+w,y+h),color=muted,fill=(.96,.97,.98))
  txt(p,x+12,y+27,top,23,teal,True);para(p,x+12,y+45,w-24,body,9,12,grey)
+MISSING=[]
 def img(p,path,x,y,w,h):
  path=str(path)
- if not os.path.exists(path):return
+ if not os.path.exists(path):
+  MISSING.append(path);return
  p.insert_image(fitz.Rect(x,y,x+w,y+h),filename=path,keep_proportion=True)
 def chart(p,x,y,w,labels,vals,maxv,fmt,colors=None,baseline=0):
  for j,(lab,val) in enumerate(zip(labels,vals)):
@@ -174,6 +180,8 @@ y=para(p,34,y,527,'M1: "fine detail" renamed to normalized high-frequency energy
 y=sec(p,y+18,'What did not change')
 para(p,34,y,527,'No number from v1 was found wrong. build_report.py regenerates v1 with identical text and size, and 13 of 13 hashes match. The measurements stand; the attribution and framing did not. v1 remains available for comparison so readers can audit the corrections rather than trust them.',10,14)
 D.set_metadata({'title':'FSR4 on base PS5 - single-session image quality study (v2, corrected)','author':'Alejandro / La Banda del Patio (AI-assisted analysis)','subject':'Static high-frequency proxy, temporal stability, sampled FPS','keywords':'FSR4 SOLIZ TAA PS5 GTA VI SKIP'})
+if MISSING:
+ raise SystemExit('Missing figures, no PDF written:\n  - '+'\n  - '.join(MISSING)+'\nCopy them from comparisons/screenshots/ as shown in README (capture-data layout).')
 pdf=out/'FSR4_BASE_PS5_TECHNICAL_REPORT_v2.pdf';D.save(pdf,garbage=4,deflate=True);print('PDF',pdf,pdf.stat().st_size,len(D))
 with open(out/'summary.csv','w') as h:
  w=csv.writer(h);w.writerow(['mode','median_real_fps','sample_min','sample_max','moderate_residual','moderate_n','fast_residual','fast_n'])

@@ -122,17 +122,25 @@ Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-R
 ```bash
 python3 -m pip install pymupdf numpy opencv-python pillow
 mkdir -p capture-data/videos
-# 1. copy the seven JPEGs here (comparisons/screenshots/*/ originals)
-# 2. copy telemetry/*.json here
-# 3. download the six clips from the release into capture-data/videos/
+# 1. the seven JPEG originals
+cp comparisons/screenshots/forest/*.jpg comparisons/screenshots/urban/originals/*.jpg capture-data/
+# 2. the seven crops used as figures
+cp comparisons/screenshots/urban/urban-{overview,ALPHA-sign,fence,distant-canopy,yellow-text}.jpg capture-data/
+cp comparisons/screenshots/forest/triple-{right_foliage,distant_tree}.jpg capture-data/
+cp comparisons/screenshots/temporal/roof-matched-angle.jpg capture-data/videos/
+# 3. telemetry, then the six clips from the release
+cp telemetry/*.json capture-data/
+for c in 01_TAA_1440p 02_FSR4-SOLIZ_1440p 03_FSR4_1440p 04_FSR4_4K 05_FSR4-SOLIZ_4K 06_TAA_4K; do
+  curl -L --output-dir capture-data/videos -O \
+    "https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/download/v0.1/$c.webm"
+done
+# 4. build (skips nothing: it stops and lists any missing figure)
 python3 tools/build_report_v2.py --data capture-data --out build
-python3 tools/analyze_motion.py  --videos capture-data/videos --out capture-data/motion-metrics.json
-python3 tools/analyze_views.py   --videos capture-data/videos --out capture-data/view-metrics.json
 ```
 
-`capture-data/` is not in the repository: the seven 4K originals live in `comparisons/screenshots/`, and the clips are release assets. The scripts tell you what is missing instead of failing with a stack trace.
+`capture-data/` is not in the repository: the seven 4K originals and the seven crops live in `comparisons/screenshots/`, the copied JSON in `telemetry/`, and the clips are release assets. `build_report_v2.py` refuses to write a PDF when a figure is missing and names the file, so a 116 KB report with no images cannot happen silently.
 
-The v1 report regenerates from `tools/build_report.py` with identical text and byte size, and all 13 evidence hashes match. That reproducibility is the strongest part of this work: the numbers are real, and the framing is what we corrected.
+The v1 report regenerates from `tools/build_report.py` with identical text and byte size. Of the 13 evidence hashes, the seven images verify from a clean clone; the six clips verify once the release assets are downloaded.
 
 To check the temporal claim yourself, `tools/edge_temporal.py` measures subpixel edge position, 10-90% width, jitter and double edges, and `tools/validate_edge_metric.py` runs 300 synthetic cases per test. It passes position (0.010 px MAE) and jitter (0.009 px); it does not resolve a 30% ghost at 2 px.
 

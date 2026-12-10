@@ -17,7 +17,7 @@ authoritative summary; the full licence texts are in `LICENSE`,
 The screenshots, crops and video frames are captures of Grand Theft Auto VI.
 The game and its imagery are owned by Rockstar Games and Take-Two Interactive.
 We do not grant a CC BY or MIT licence over them. We include selected stills
-and short excerpts for research, criticism and commentary. If you reuse them,
+and six captured clips, 30-37 s each, for research, criticism and commentary. If you reuse them,
 you must make your own fair-use or quotation assessment and keep the
 attribution. The full-resolution originals and the six clips as captured are not part
 of the CC BY grant; see `ACKNOWLEDGEMENTS.md`.

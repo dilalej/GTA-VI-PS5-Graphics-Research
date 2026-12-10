@@ -19,26 +19,41 @@ The images and clips are not duplicated in git (the clips are release assets), s
 
 ```
 capture-data/
-  Grand Theft Auto VI_20261210111843.jpg   # the seven original captures
-  ...                                       # from comparisons/screenshots/*/
-  urban-metrics.json                        # copy from telemetry/
+  Grand Theft Auto VI_20261210111843.jpg   # 7 original captures (3 forest + 4 urban)
+  Grand Theft Auto VI_20261210111939.jpg
+  Grand Theft Auto VI_20261210112811.jpg
+  Grand Theft Auto VI_20261210113728.jpg
+  Grand Theft Auto VI_20261210113755.jpg
+  Grand Theft Auto VI_20261210113825.jpg
+  Grand Theft Auto VI_20261210113850.jpg
+  urban-overview.jpg                       # 7 crops used as figures
+  urban-ALPHA-sign.jpg
+  urban-fence.jpg
+  urban-distant-canopy.jpg
+  urban-yellow-text.jpg
+  triple-right_foliage.jpg
+  triple-distant_tree.jpg
+  urban-metrics.json                       # from telemetry/
   forest-metrics.json
+  VIDEO-MANIFEST.json
   videos/
-    01_TAA_1440p.webm                       # the six clips, from the release
+    roof-matched-angle.jpg
+    motion-metrics.json                    # written by analyze_motion.py
+    01_TAA_1440p.webm                      # the six clips, from the release
     ...
 ```
 
-Then:
+Assemble it with the copy commands in the repository README; `build_report_v2.py` stops with the list of missing figures instead of writing a PDF without them.
 
 ```bash
 python3 tools/build_report_v2.py --data capture-data --out build
-python3 tools/analyze_motion.py  --videos capture-data/videos
-python3 tools/analyze_views.py   --videos capture-data/videos
+python3 tools/analyze_motion.py  --videos capture-data/videos --out capture-data/videos/motion-metrics.json
+python3 tools/analyze_views.py   --videos capture-data/videos --out capture-data/videos/view-metrics.json
 python3 tools/metric_sensitivity.py --data capture-data
 python3 tools/spectrum_check.py     --data capture-data
 ```
 
-`--out` for the report scripts is a folder; for the analysis scripts it is a JSON path. Without it, the analysis writes next to the clips.
+`--out` for the report scripts is a folder; for the analysis scripts it is a JSON path. `build_report_v2.py` also accepts `motion-metrics.json` in the root of `capture-data/`, as shipped in `telemetry/`, so you can skip the two analysis steps when the clips are absent.
 
 ## Requirements
 
@@ -50,7 +65,7 @@ The report builders read the images directly rather than trusting cached JSON. T
 
 ## Reproducibility claim
 
-The strongest claim in this repository is that the v1 report regenerates byte-for-byte (2,815,668 bytes, identical text on all ten pages), the metrics JSON regenerate identically, and all 13 evidence hashes match. The corrections changed the interpretation, not the arithmetic.
+The strongest claim in this repository is that the v1 report regenerates byte-for-byte (2,815,668 bytes, identical text on all ten pages), the metrics JSON regenerate identically, and all 13 evidence hashes match: the seven images verify from a clean clone, the six clips once the release assets are downloaded. The corrections changed the interpretation, not the arithmetic.
 
 ## What is not here
 

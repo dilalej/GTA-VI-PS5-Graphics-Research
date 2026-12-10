@@ -2,6 +2,15 @@
 
 All dates are 2026.
 
+## v0.1.2 - 10 December 2026
+
+- `build_report_v2.py` no longer skips missing figures: it stops and lists them, so a 116 KB report without images cannot be produced silently.
+- The `capture-data/` layout in both READMEs now lists all seven originals, the seven crops used as figures, `videos/roof-matched-angle.jpg`, and `motion-metrics.json`, with copy commands that work from a clean clone.
+- `build_report_v2.py` also accepts `motion-metrics.json` at the root of `capture-data/`, as shipped in `telemetry/`, so the PDF builds without the clips.
+- Hash wording made exact: 7/7 images verify from a clean clone, 13/13 once the six release clips are downloaded.
+- Licence wording made exact: "six captured clips, 30-37 s each" instead of "short excerpts" and "full-length gameplay".
+- Rebuilt PDF: byte-identical text on 11/11 pages.
+
 ## v0.1.1 - 10 December 2026
 
 Corrections found by the publication gate after v0.1 went live. Same tag, new commits.
