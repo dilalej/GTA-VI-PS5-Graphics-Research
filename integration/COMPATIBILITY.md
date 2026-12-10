@@ -54,10 +54,17 @@ Ran on the host with the project's own placer logic (`cave_layout.h`, margins an
 | Clean game | `0x8F6A000` | `0x8F6B000` | Fits |
 | Clean + ViceTuner, 560 B | `0x8F6A000` | `0x8F69300` | Fits |
 | Minimal VI-Patch, 2,749 B | `0x8F6AD40` | `0x8F6A040` | Fits |
-| Minimal VI-Patch + ViceTuner | No 3,877 B gap (largest is 2,937 B) | Would fit | **Refused** |
+| Minimal VI-Patch + ViceTuner, hook as one 3,877 B piece | No 3,877 B gap (largest is 2,937 B) | Would fit | **Refused** |
+| Minimal VI-Patch + ViceTuner, hook split 2,692 + 677 B | `0x8F6A040` and `0x8F6B000` | `0x8F6B680` | **Fits** |
 | Full VI-Patch, with or without ViceTuner | No gap | No gap | **Refused** |
 
-ViceTuner with frame generation off reserves 560 B of eboot hooks (`src/offsets.h:3-15`); its larger block is a fallback that prefers private module tails. That is why the second row fits and the fourth does not.
+ViceTuner with frame generation off reserves 560 B of eboot hooks (`src/offsets.h:3-15`); its larger block is a fallback that prefers private module tails. That is why the second row fits and the fifth does not.
+
+### The hook can be split
+
+The register hook is not a single indivisible block. Rebuilding it from source with the project's flags gives 3,877 B in two symbols: `reg_entry` (2,692 B at offset 0), 508 B of alignment padding, and `hook2` (677 B at offset `0xC80`). The rebuild is byte-identical to the checked-in blob (SHA-256 `550932d6…e7760`), the object has no relocations, and the disassembly has no RIP-relative operand. `hook2` is reached through an address the loader publishes, not through a fixed jump.
+
+So two 2,700 B pieces replace one 3,877 B request, and the combination fits without new calls, jumps or executable pages. This is a host placement result; the patch that writes the two pieces has not run on a console.
 
 ## What we have not tested
 

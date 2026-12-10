@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## v0.1.7 - 10 December 2026
+
+- The register hook is not one indivisible block: rebuilt from source it is `reg_entry` 2,692 B, 508 B of alignment padding and `hook2` 677 B, with no relocations and no RIP-relative operands. Split, the minimal VI-Patch plus ViceTuner combination fits the padding, where one 3,877 B piece did not.
+- `COMPATIBILITY.md` gains that row and the evidence behind it. Host placement only: the patch that writes the two pieces has not run on a console.
+
 ## v0.1.6 - 10 December 2026
 
 - Corrected the 1440p frame budget in `reports/03-performance-budget.md`: the published 22.9 ms for SOLIZ left out the TAA pass that still runs. Light scene 24.4 ms, continuous scene 25.7 ms against a 25.0 ms budget, so 40 fps at 1440p is a light-scene cap, not a sustained rate. TAA at 1440p stays at 23.5 ms and fits.
