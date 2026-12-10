@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" width="760" height="350" font-family="Helvetica, Arial, sans-serif">
+<rect width="760" height="350" fill="#ffffff"/>
+<text x="34" y="42" font-size="19" font-weight="bold" fill="#1f2733">Temporal residual by mode</text>
+<text x="34" y="66" font-size="12" fill="#6b7480">Lower is more stable. 1440p clips run at matched cadence; the 4K clips do not.</text>
+<text x="178" y="106" font-size="12" fill="#1f2733" text-anchor="end">TAA 1440p</text>
+<rect x="190" y="92" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="92" width="345.1" height="9" fill="#0b6f6a"/>
+<text x="540.1" y="100" font-size="10" fill="#6b7480">0.487</text>
+<rect x="190" y="104" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="104" width="411.6" height="9" fill="#b8621a"/>
+<text x="606.6" y="112" font-size="10" fill="#6b7480">0.581</text>
+<text x="178" y="136" font-size="12" fill="#1f2733" text-anchor="end">SOLIZ 1440p</text>
+<rect x="190" y="122" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="122" width="374.1" height="9" fill="#0b6f6a"/>
+<text x="569.1" y="130" font-size="10" fill="#6b7480">0.528</text>
+<rect x="190" y="134" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="134" width="416.0" height="9" fill="#b8621a"/>
+<text x="611.0" y="142" font-size="10" fill="#6b7480">0.587</text>
+<text x="178" y="166" font-size="12" fill="#1f2733" text-anchor="end">FSR4 1440p</text>
+<rect x="190" y="152" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="152" width="324.5" height="9" fill="#0b6f6a"/>
+<text x="519.5" y="160" font-size="10" fill="#6b7480">0.458</text>
+<rect x="190" y="164" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="164" width="414.2" height="9" fill="#b8621a"/>
+<text x="609.2" y="172" font-size="10" fill="#6b7480">0.585</text>
+<text x="178" y="196" font-size="12" fill="#1f2733" text-anchor="end">TAA 4K</text>
+<rect x="190" y="182" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="182" width="347.3" height="9" fill="#0b6f6a"/>
+<text x="542.3" y="190" font-size="10" fill="#6b7480">0.490</text>
+<rect x="190" y="194" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="194" width="380.8" height="9" fill="#b8621a"/>
+<text x="575.8" y="202" font-size="10" fill="#6b7480">0.538</text>
+<text x="178" y="226" font-size="12" fill="#1f2733" text-anchor="end">SOLIZ 4K</text>
+<rect x="190" y="212" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="212" width="414.4" height="9" fill="#0b6f6a"/>
+<text x="609.4" y="220" font-size="10" fill="#6b7480">0.585</text>
+<rect x="190" y="224" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="224" width="464.5" height="9" fill="#b8621a"/>
+<text x="659.5" y="232" font-size="10" fill="#6b7480">0.656</text>
+<text x="178" y="256" font-size="12" fill="#1f2733" text-anchor="end">FSR4 4K</text>
+<rect x="190" y="242" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="242" width="448.7" height="9" fill="#0b6f6a"/>
+<text x="643.7" y="250" font-size="10" fill="#6b7480">0.633</text>
+<rect x="190" y="254" width="510" height="9" fill="#e3e7ec"/>
+<rect x="190" y="254" width="477.6" height="9" fill="#b8621a"/>
+<text x="672.6" y="262" font-size="10" fill="#6b7480">0.674</text>
+<text x="190" y="276" font-size="11" fill="#0b6f6a">moderate: 12-25 px per four frames</text>
+<text x="440" y="276" font-size="11" fill="#b8621a">fast: 25-60 px per four frames</text>
+<text x="190" y="298" font-size="11" fill="#6b7480">At matched cadence (1440p): SOLIZ +8.4% vs TAA, full FSR4 -6.0%.</text>
+<text x="190" y="316" font-size="11" fill="#6b7480">The 4K rows also carry 33 and 29 FPS against 40, so they mix stability with cadence.</text></svg>

@@ -75,6 +75,14 @@ Seven HUD reads per clip, not continuous telemetry. The 40 FPS modes sit on a `4
 
 At 4K the frame is GPU-bound, and the measured cost explains the sampled FPS: full FSR4 adds about 4.2 ms over SOLIZ, and the observed drop matches. A 40 FPS frame budget is 25 ms; the 4K neural modes need 30 to 34.5 ms with TAA still running.
 
+![Sampled FPS by mode](charts/fps-sampled.svg)
+
+## Motion stability, and the trap in it
+
+![Temporal residual by mode](charts/residual-cadence.svg)
+
+The 4K rows look alarming until you notice they also run at 33 and 29 FPS. At matched cadence in 1440p the ranking reverses for the full model. Across all six clips the residual tracks frame rate at r = -0.886, which is why we do not present the 4K numbers as an image-quality effect.
+
 ---
 
 ## What this does not show
@@ -97,6 +105,7 @@ At 4K the frame is GPU-bound, and the measured cost explains the sampled FPS: fu
 | [`reports/01-static-comparison.md`](reports/01-static-comparison.md) | Urban and forest screenshots, metric definition, limitations |
 | [`reports/02-temporal-stability.md`](reports/02-temporal-stability.md) | Subpixel edge analysis in motion, validations, limits |
 | [`reports/03-performance-budget.md`](reports/03-performance-budget.md) | Capture pipeline, block costs, frame budget |
+| [`charts/`](charts/) | The two README charts, generated from `telemetry/summary.csv` by `charts/generate_charts.py` |
 | [`methodology/`](methodology/) | How the captures, metrics and validations work |
 | [`telemetry/`](telemetry/) | Machine-readable metrics, video manifest, hashes |
 | [`comparisons/screenshots/`](comparisons/screenshots/) | Original crops and aligned montages |
