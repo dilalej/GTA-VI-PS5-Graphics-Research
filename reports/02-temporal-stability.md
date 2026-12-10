@@ -55,13 +55,13 @@ At 360-720 px/s SOLIZ has a larger jump than FSR4 (0.098 against 0.092 px) but l
 
 1440p separates less: FSR4 has higher median absolute error than SOLIZ and TAA, but the 360-720 px/s jump is nearly identical across paths (0.062 to 0.066 px), and its 15-track total does not support a ranking. [Measured]
 
-Slow pans below 90 px/s are not covered: the slow bins hold only 5 to 38 intervals per clip. [Measured] None supports a controlled slow pan, so the reported slow-pan shimmer remains untested. [Estimate]
+Slow pans below 90 px/s are not covered: each clip has only 13 to 38 sampled intervals there. [Measured] None supports a controlled slow pan, so the reported slow-pan shimmer remains untested. [Estimate]
 
 ## What the numbers do and do not show
 
 The 4K clips are 1920x1088 captures of 4K output. [Measured] Decimation removes or attenuates features of one to two native 4K pixels, the scale where aliasing and edge shimmer would live; the metric therefore describes instability that survives the downscale and cannot quantify native 4K aliasing. [Estimate]
 
-Cadence is a second confound. [Estimate] Clips run at 40 fps (TAA), 33 (SOLIZ) and 29 (FSR4). [Measured] At a lower frame rate the camera travels farther between frames, so the per-frame jump grows even if stability per unit time is unchanged. [Estimate] A controlled comparison needs matched frame rates. [Estimate]
+Cadence is a second confound. [Estimate] HUD rates are 40 fps (TAA), 33 (SOLIZ) and 29 (FSR4). [Measured] At a lower frame rate the camera travels farther between frames, so the per-frame jump grows even if stability per unit time is unchanged. [Estimate] A controlled comparison needs matched frame rates. [Estimate]
 
 The experiment lacks same-shot pairs: clips cover the same locations but differ in angle, time, wind, pose and pan speed. [Measured] Scene content and motion blur therefore contribute to every difference. [Estimate] Consecutive frames are not independent; medians are descriptive, with no formal significance claimed. [Estimate]
 
@@ -79,7 +79,7 @@ Three candidates remain as hypotheses:
 
 - Resolution: 1920x1088 capture of 1440p and 4K output; no native 4K measurement. [Measured]
 - Cadence: 29, 33 and 40 fps across modes; per-frame metrics include step size. [Measured]
-- Sampling: one clip per mode; 14 to 55 tracks per reported bin; slow bins have 5 to 38 intervals. [Measured]
+- Sampling: one clip per mode; 14 to 55 tracks per reported bin; slow bins have 5 to 20 intervals. [Measured]
 - Dependence: consecutive frames are correlated; medians are descriptive. [Estimate]
 - HDR: decoded to 8 bits (relative metrics). [Measured]
 - Ghosting: the detector misses a 30% edge at 2 px. [Measured]
