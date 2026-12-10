@@ -1,15 +1,15 @@
 # Video evidence
 
-Six gameplay clips, about 433 MB in total, recorded with the PS5 system capture at 1920x1088 VP9, 10-bit HDR, about 59.94 fps. They ship as release assets because they are far too heavy for git history.
+Six gameplay clips, about 455 MB in total, recorded with the PS5 system capture at 1920x1088 VP9, 10-bit HDR, about 59.94 fps. They ship as release assets because they are far too heavy for git history.
 
 | # | Clip | Declared mode | Output | Duration | Size |
 |---|---|---|---|---|---|
-| 1 | `01_TAA_1440p.webm` | TAA | 1440p | 93 s | 80.3 MB |
-| 2 | `02_FSR4-SOLIZ_1440p.webm` | SOLIZ | 1440p | 93 s | 78.3 MB |
-| 3 | `03_FSR4_1440p.webm` | Full FSR4 | 1440p | 89 s | 74.4 MB |
-| 4 | `04_FSR4_4K.webm` | Full FSR4 | 4K | 78 s | 66.4 MB |
-| 5 | `05_FSR4-SOLIZ_4K.webm` | SOLIZ | 4K | 78 s | 67.3 MB |
-| 6 | `06_TAA_4K.webm` | TAA | 4K | 78 s | 67.3 MB |
+| 1 | `01_TAA_1440p.webm` | TAA | 1440p | 36.8 s | 84.2 MB |
+| 2 | `02_FSR4-SOLIZ_1440p.webm` | SOLIZ | 1440p | 35.9 s | 82.1 MB |
+| 3 | `03_FSR4_1440p.webm` | Full FSR4 | 1440p | 33.9 s | 78.1 MB |
+| 4 | `04_FSR4_4K.webm` | Full FSR4 | 4K | 30.7 s | 69.7 MB |
+| 5 | `05_FSR4-SOLIZ_4K.webm` | SOLIZ | 4K | 30.7 s | 70.6 MB |
+| 6 | `06_TAA_4K.webm` | TAA | 4K | 30.5 s | 70.6 MB |
 
 Hashes are in `telemetry/VIDEO-MANIFEST.json` and `telemetry/SHA256SUMS.txt`.
 

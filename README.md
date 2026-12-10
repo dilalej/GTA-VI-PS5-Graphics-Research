@@ -104,7 +104,7 @@ At 4K the frame is GPU-bound, and the measured cost explains the sampled FPS: fu
 | [`experimental-patches/`](experimental-patches/) | Two diffs and two test protocols, with honest validation status |
 | [`tools/`](tools/) | Scripts that regenerate the numbers and the PDF |
 
-Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1), not in the git history: six clips, about 433 MB.
+Heavy media lives in [releases](https://github.com/dilalej/GTA-VI-PS5-Graphics-Research/releases/tag/v0.1), not in the git history: six clips, about 455 MB.
 
 ---
 
